@@ -1,0 +1,69 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="base.css"><style>
+.app { display:grid; grid-template-columns:236px 1fr; height:100vh; }
+aside { border-right:1px solid var(--line); background:#151b17; display:flex; flex-direction:column; padding:16px 12px; gap:18px; }
+.brand { display:flex; align-items:center; gap:10px; padding:0 6px; }
+.brand b { font-size:12px; letter-spacing:.04em; display:block; } .brand small { font:9.5px var(--mono); color:var(--muted); letter-spacing:.06em; }
+.chan { display:flex; align-items:center; gap:10px; padding:9px 10px; border:1px solid var(--line); border-radius:6px; background:var(--surface); }
+.chan .av { width:30px; height:30px; border-radius:5px; background:url(img/t2.jpg) center/cover; }
+.chan b { display:block; font-size:13px; } .chan small { color:var(--muted); font:10px var(--mono); }
+.chan svg { margin-left:auto; color:var(--muted); }
+nav p { margin:0 0 6px 8px; } nav { display:flex; flex-direction:column; gap:2px; }
+nav a { display:flex; align-items:center; gap:10px; height:34px; padding:0 10px; border-radius:5px; color:var(--muted); font-weight:600; font-size:13px; }
+nav a.on { background:var(--green-tint); color:var(--green-dark); }
+nav a .n { margin-left:auto; font:500 10px var(--mono); background:var(--orange); color:#fff; border-radius:8px; padding:0 6px; line-height:16px; }
+nav + nav { margin-top:6px; }
+.store { margin-top:auto; padding:12px; border:1px solid var(--line); border-radius:6px; background:var(--surface); }
+.store b { font:500 15px var(--mono); } .store .bar { margin:8px 0 6px; } .store small { color:var(--muted); font-size:11.5px; }
+main { overflow:hidden; display:flex; flex-direction:column; }
+.top { height:64px; display:flex; align-items:center; gap:14px; padding:0 28px; border-bottom:1px solid var(--line); }
+.top h1 { margin:0; font-size:19px; font-weight:600; }
+.search { margin-left:auto; width:300px; height:34px; display:flex; align-items:center; gap:8px; padding:0 11px; border:1px solid var(--line); border-radius:5px; background:var(--surface); color:var(--faint); font-size:13px; }
+.search .kbd { margin-left:auto; }
+.body { padding:22px 28px; overflow:hidden; }
+.tools { display:flex; align-items:center; gap:10px; margin-bottom:18px; }
+.tools .hint { margin-left:auto; color:var(--muted); font-size:12.5px; }
+.grid { display:grid; grid-template-columns:repeat(4, 1fr); gap:18px; }
+.v .thumb { margin-bottom:10px; } .v b { display:block; font-size:13.5px; font-weight:600; line-height:1.35; }
+.v .meta { display:flex; gap:8px; align-items:center; margin-top:6px; color:var(--muted); font:10px var(--mono); letter-spacing:.04em; }
+.v .thumb .st { position:absolute; left:7px; top:7px; }
+.v .thumb .prog { position:absolute; left:0; right:0; bottom:0; height:3px; background:#0008; } .v .thumb .prog i { display:block; height:100%; width:62%; background:var(--orange); }
+.tray { position:absolute; right:24px; bottom:22px; width:340px; padding:14px; box-shadow:0 18px 50px #0009; }
+.tray .h { display:flex; align-items:center; gap:8px; margin-bottom:10px; } .tray .h b { font-size:13px; }
+.tray .row { display:flex; gap:10px; align-items:center; }
+.tray .row .thumb { width:84px; flex:none; }
+.tray .row b { display:block; font-size:12.5px; } .tray .row small { color:var(--muted); font:10px var(--mono); }
+.steps { display:flex; gap:4px; margin-top:8px; } .steps span { flex:1; height:3px; border-radius:2px; background:var(--track); } .steps span.d { background:var(--green); } .steps span.r { background:var(--orange); }
+</style></head><body><div class="app">
+<aside>
+  <div class="brand"><div class="mark">VL</div><div><b>VIDEOLAB</b><small>VIDEO WORKSPACE</small></div></div>
+  <div class="chan"><div class="av"></div><div><b>GTA 6</b><small>RzooGaming</small></div><i data-i="chev"></i></div>
+  <nav><p class="eyebrow">Create</p>
+    <a><i data-i="plus"></i>New video</a><a><i data-i="image"></i>Thumbnails</a></nav>
+  <nav><p class="eyebrow">Library</p>
+    <a class="on"><i data-i="film"></i>Videos</a><a><i data-i="layers"></i>Media</a><a><i data-i="activity"></i>Jobs<span class="n">1</span></a></nav>
+  <nav><p class="eyebrow">Tools</p><a><i data-i="code"></i>Studio</a></nav>
+  <div class="store"><p class="eyebrow">Storage · GTA 6</p><b>14.2 GB</b><div class="bar g"><i style="width:58%"></i></div><small>6.1 GB work files can go · <span style="color:var(--green)">Free up</span></small></div>
+</aside>
+<main>
+  <div class="top"><div><p class="eyebrow">GTA 6 · Library</p><h1>Videos</h1></div>
+    <div class="search"><i data-i="search"></i>Search videos, Shorts, media<span class="kbd">⌘K</span></div>
+    <span class="btn"><i data-i="plus"></i>New video</span></div>
+  <div class="body">
+    <div class="tools"><div class="seg"><span class="on">All</span><span>Videos</span><span>Shorts</span><span>Has notes</span></div>
+      <span class="btn2"><i data-i="filter"></i>Newest</span><span class="hint">12 videos · 41 Shorts</span></div>
+    <div class="grid">
+      <div class="v"><div class="thumb" style="background-image:url(img/t2.jpg)"><span class="pill run st"><span class="dot"></span>Rendering 62%</span><div class="prog"><i></i></div></div><b>Losing The Cops | Bike Chase GTA 6 #GTA6</b><div class="meta">4K · 5 SHORTS · NOW</div></div>
+      <div class="v"><div class="thumb" style="background-image:url(img/t1.jpg)"><span class="dur">12:31</span></div><b>Stealing My Car Back From The Police Impound</b><div class="meta">4K · 5 SHORTS · 28 NOV <span class="pill" style="background:var(--orange-tint);color:var(--orange)">2 notes</span></div></div>
+      <div class="v"><div class="thumb" style="background-image:url(img/t3.jpg)"><span class="dur">08:04</span></div><b>Where To Find The Impound Lot | Guide GTA 6</b><div class="meta">4K · 3 SHORTS · 27 NOV</div></div>
+      <div class="v"><div class="thumb" style="background-image:url(img/p3.jpg)"><span class="dur">15:47</span></div><b>Treasure Hunt Under The Bridge | Secrets GTA 6</b><div class="meta">4K · 5 SHORTS · 25 NOV</div></div>
+      <div class="v"><div class="thumb" style="background-image:url(img/p2.jpg)"><span class="dur">10:12</span></div><b>Jason First Meet With Lucia | First Date GTA 6</b><div class="meta">4K · 5 SHORTS · 24 NOV</div></div>
+      <div class="v"><div class="thumb" style="background-image:url(img/p6.jpg)"><span class="dur">06:55</span></div><b>Night Drive Through Vice City | Cruise GTA 6</b><div class="meta">4K · 2 SHORTS · 23 NOV</div></div>
+      <div class="v"><div class="thumb" style="background-image:url(img/p7.jpg)"><span class="dur">09:20</span></div><b>The House Party Mission | Story GTA 6</b><div class="meta">4K · 4 SHORTS · 23 NOV</div></div>
+      <div class="v"><div class="thumb" style="background-image:url(img/p8.jpg)"><span class="dur">11:02</span></div><b>Shark Attack At The Beach | Wildlife GTA 6</b><div class="meta">4K · 5 SHORTS · 22 NOV</div></div>
+    </div>
+  </div>
+</main>
+<div class="card tray"><div class="h"><span class="pill run"><span class="dot"></span>Rendering</span><b>1 job</b><span style="margin-left:auto;color:var(--muted);font:10px var(--mono)">ETA 4 MIN</span></div>
+  <div class="row"><div class="thumb" style="background-image:url(img/t2.jpg)"></div><div style="flex:1"><b>Losing The Cops</b><small>RENDER · SHORT 3 OF 5</small>
+    <div class="steps"><span class="d"></span><span class="d"></span><span class="r"></span><span></span><span></span></div></div></div></div>
+</div><script src="icons.js"></script></body></html>

@@ -1,0 +1,71 @@
+# VideoLab project for 360 footage (Insta360 .insv / .lrv). Missing keys use videolab/config.py defaults.
+
+channel:
+  name: "My Moto Channel"
+  game: "Motorcycle ride"        # what the footage is about (used in titles)
+  style: "cinematic 360 motorcycle rides: scenic roads, twisties, overtakes, rain and highway cruising"
+  hashtags: ["#motorcycle", "#insta360", "#bikelife", "#ride"]
+  tags: ["motorcycle ride", "insta360", "360 camera", "bike ride", "motorcycle pov"]
+
+source:
+  type: "360"
+  lens_fov: 193                  # calibrated for Insta360 dual-fisheye; adjust if the stitch seam doubles (lower) or gaps (higher)
+  prefer_original: true          # given an .lrv, render from the matching full-res .insv when it exists
+  # Views are yaw/pitch in degrees: yaw 0 = the lens facing the road, 180 = the lens facing you.
+  views:
+    road:  {yaw: 0,   pitch: -6,  fov: 100}
+    rider: {yaw: 180, pitch: -2,  fov: 100}
+  rider_hold: 5                  # seconds to stay on the rider view
+  moves: [orbit, rider, pan]     # camera moves, used in turn: orbit = full 360 spin around the bike,
+                                 # rider = turn to face you, pan = swing to the side with the most action
+  move_gap: 11                   # long-form: seconds on the plain road view between moves
+  move_gap_short: 4.5            # Shorts/Reels: seconds between moves
+  tiny_planet_intro: false       # no tiny planet (user preference)
+
+transcribe:
+  commentary: "no"               # no voice on these recordings
+
+music:
+  folder: music                  # put royalty-free .mp3/.m4a/.wav tracks here
+  loudness: -14
+
+ai:
+  enabled: true
+  model: "claude-opus-5-5"
+  effort: "high"
+
+edit:
+  enabled: true
+  cut_silence: false             # no audio, so silence means nothing
+  cut_static: true               # cut stops (traffic lights, parking)
+  static_min: 6.0
+  apply_ai_cuts: true
+  max_ai_cut_ratio: 0.30
+  loudness: -14
+  upscale: 4k                    # 360 views are rendered straight to this size (one resample = sharper)
+
+shorts:
+  enabled: true
+  count: 5
+  min_seconds: 15
+  max_seconds: 45
+  watermark: null
+
+thumbnail:
+  count: 3
+  style: text
+  font: "/System/Library/Fonts/Supplemental/Impact.ttf"
+  colors: ["#FFFFFF", "#FFB800", "#00D1FF"]
+  default_text: "EPIC RIDE"
+  corner_left: null
+  corner_right: null
+  edge_glow: null
+
+render:
+  encoder: videotoolbox
+  bitrate_scale: 1.0
+  hevc_for_4k: true
+
+paths:
+  inbox: inbox
+  output: output

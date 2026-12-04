@@ -1,0 +1,86 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="base.css"><style>
+.app { display:grid; grid-template-rows:52px 1fr 118px; height:100vh; }
+header { display:flex; align-items:center; gap:14px; padding:0 16px; border-bottom:1px solid var(--line); background:#151b17; }
+.brand { display:flex; align-items:center; gap:10px; } .brand b { font-size:12px; letter-spacing:.04em; }
+.crumb { display:flex; align-items:center; gap:8px; color:var(--muted); font-size:13px; margin-left:8px; }
+.crumb b { color:var(--ink); font-weight:600; } .crumb .sel { width:auto; height:30px; gap:8px; background:var(--surface); }
+.mode { margin-left:auto; }
+.hr { display:flex; gap:8px; align-items:center; margin-left:14px; }
+.work { display:grid; grid-template-columns:300px 1fr 330px; min-height:0; }
+.bin { border-right:1px solid var(--line); background:#151b17; display:flex; flex-direction:column; min-height:0; }
+.bin .h { padding:12px 14px 10px; display:flex; flex-direction:column; gap:10px; border-bottom:1px solid var(--line); }
+.bin .h .row { display:flex; align-items:center; justify-content:space-between; }
+.srcs { display:grid; grid-template-columns:1fr 1fr 1fr; gap:4px; }
+.srcs span { display:flex; flex-direction:column; align-items:center; gap:4px; padding:8px 0 7px; border-radius:5px; border:1px solid var(--line); color:var(--muted); font:600 11px var(--sans); }
+.srcs span.on { border-color:var(--green); color:var(--green-dark); background:var(--green-tint); }
+.folders { padding:8px 8px 0; display:flex; flex-direction:column; gap:1px; }
+.folders a { display:flex; align-items:center; gap:8px; height:28px; padding:0 8px; border-radius:4px; color:var(--muted); font-size:12.5px; font-weight:600; }
+.folders a.on { background:var(--surface); color:var(--ink); } .folders a small { margin-left:auto; font:10px var(--mono); color:var(--faint); }
+.items { padding:10px 14px; display:grid; grid-template-columns:1fr 1fr; gap:8px; overflow:hidden; }
+.it { border-radius:4px; overflow:hidden; border:1px solid var(--line); background:var(--surface); }
+.it.on { border-color:var(--green); box-shadow:0 0 0 1px var(--green); }
+.it .thumb { border-radius:0; } .it p { margin:0; padding:5px 7px; font-size:11px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; color:var(--muted); }
+.stage { padding:20px 24px; display:flex; flex-direction:column; gap:14px; min-width:0; }
+.viewer { flex:1; border-radius:6px; background:#000 url(img/p3.jpg) center/contain no-repeat; border:1px solid var(--line); position:relative; min-height:0; }
+.viewer .ov { position:absolute; left:14px; top:12px; display:flex; gap:6px; }
+.scrub { display:flex; align-items:center; gap:12px; }
+.scrub .track { flex:1; height:38px; border-radius:4px; border:1px solid var(--line); background:linear-gradient(90deg, #ffffff10 1px, transparent 1px) 0 0/40px 100%, var(--surface); position:relative; }
+.scrub .mk { position:absolute; top:-4px; bottom:-4px; width:2px; background:var(--green); left:38%; }
+.scrub .mk::after { content:"BEST MOMENT 1:10"; position:absolute; top:-18px; left:-40px; white-space:nowrap; color:var(--green); font:9.5px var(--mono); letter-spacing:.06em; }
+.scrub .cl { position:absolute; top:6px; bottom:6px; border-radius:3px; background:#e28a6c33; border:1px solid var(--orange); }
+.tc { font:12px var(--mono); color:var(--muted); }
+.insp { border-left:1px solid var(--line); background:#151b17; padding:16px 18px; display:flex; flex-direction:column; min-height:0; }
+.insp h3 { margin:2px 0 12px; font-size:16px; font-weight:600; }
+.meta { display:grid; grid-template-columns:auto 1fr; gap:4px 14px; font-size:12.5px; padding:10px 0 4px; border-bottom:1px solid var(--line); margin-bottom:4px; }
+.meta span:nth-child(odd) { color:var(--muted); font:10px var(--mono); letter-spacing:.05em; text-transform:uppercase; padding-top:2px; }
+.make { display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-top:12px; }
+.make span { padding:10px; border:1px solid var(--line); border-radius:5px; display:flex; flex-direction:column; gap:3px; font-weight:600; font-size:12.5px; }
+.make span small { color:var(--muted); font-weight:400; font-size:11px; }
+.make span.on { border-color:var(--green); background:var(--green-tint); color:var(--green-dark); }
+.insp .go { margin-top:auto; display:flex; flex-direction:column; gap:8px; }
+.insp .go .btn { justify-content:center; height:38px; }
+.queue { border-top:1px solid var(--line); background:#151b17; display:grid; grid-template-columns:150px 1fr; }
+.queue .ql { padding:14px 16px; border-right:1px solid var(--line); }
+.queue .ql b { font:500 20px var(--mono); display:block; margin-top:4px; }
+.jobs { display:flex; gap:12px; padding:14px 16px; overflow:hidden; }
+.jc { width:300px; flex:none; display:flex; gap:10px; padding:10px; }
+.jc .thumb { width:96px; flex:none; } .jc b { font-size:12.5px; display:block; } .jc small { color:var(--muted); font:9.5px var(--mono); letter-spacing:.04em; }
+.jc .bar { margin-top:8px; }
+</style></head><body><div class="app">
+<header><div class="brand"><div class="mark">VL</div><b>VIDEOLAB</b></div>
+  <div class="crumb"><span class="sel"><span style="width:18px;height:18px;border-radius:3px;background:url(img/t2.jpg) center/cover;display:block"></span><b>GTA 6</b><i data-i="chev"></i></span><i data-i="right"></i><b>Treasure hunt.mp4</b></div>
+  <div class="seg mode"><span class="on"><i data-i="sparkle"></i>Create</span><span><i data-i="film"></i>Library</span><span><i data-i="code"></i>Studio</span></div>
+  <div class="hr"><span class="btn2 ico"><i data-i="search"></i></span><span class="btn2 ico"><i data-i="moon"></i></span></div></header>
+<div class="work">
+  <div class="bin"><div class="h"><div class="row"><p class="eyebrow">Media</p><span class="btn2 ico" style="height:26px;width:26px"><i data-i="upload"></i></span></div>
+      <div class="srcs"><span class="on"><i data-i="folder"></i>Project</span><span><i data-i="globe"></i>Global</span><span><i data-i="photos"></i>Photos</span></div></div>
+    <div class="folders"><a class="on"><i data-i="film"></i>Recordings<small>4</small></a><a><i data-i="image"></i>Assets<small>2</small></a><a><i data-i="music"></i>Music<small>0</small></a><a><i data-i="layers"></i>Finished<small>12</small></a></div>
+    <div class="items">
+      <div class="it on"><div class="thumb" style="background-image:url(img/p3.jpg)"><span class="dur">15:47</span></div><p>Treasure hunt.mp4</p></div>
+      <div class="it"><div class="thumb" style="background-image:url(img/p7.jpg)"><span class="dur">5:17</span></div><p>Untitled 23.mp4</p></div>
+      <div class="it"><div class="thumb" style="background-image:url(img/p4.jpg)"><span class="dur">22:04</span></div><p>Elgato Studio 2026-11-23.mov</p></div>
+      <div class="it"><div class="thumb" style="background-image:url(img/t1.jpg)"></div><p>Untitled 23-Thumbnail.jpg</p></div>
+      <div class="it"><div class="thumb" style="background-image:url(img/p6.jpg)"><span class="dur">9:40</span></div><p>night-drive.mov</p></div>
+      <div class="it"><div class="thumb" style="background-image:url(img/p8.jpg)"><span class="dur">3:12</span></div><p>beach.mov</p></div>
+    </div></div>
+  <div class="stage">
+    <div class="viewer"><div class="ov"><span class="pill">1080p60 · 15:47</span><span class="pill">Not processed</span></div></div>
+    <div class="scrub"><span class="btn2 ico"><i data-i="play"></i></span><span class="tc">01:10.4</span>
+      <div class="track"><div class="cl" style="left:12%;width:7%"></div><div class="cl" style="left:51%;width:6%"></div><div class="cl" style="left:74%;width:8%"></div><div class="mk"></div></div><span class="tc">15:47.0</span></div>
+  </div>
+  <div class="insp"><p class="eyebrow">Inspector</p><h3>Treasure hunt.mp4</h3>
+    <div class="meta"><span>Size</span><span>1.9 GB</span><span>Source</span><span>Elgato · inbox/uploads</span><span>Shorts</span><span>3 marked on the timeline</span></div>
+    <p class="eyebrow" style="margin-top:12px">Make from this</p>
+    <div class="make"><span class="on"><i data-i="film"></i>Video<small>Edit + Shorts + thumbnails</small></span><span><i data-i="image"></i>Thumbnails<small>Only pictures</small></span></div>
+    <label class="lbl">Title</label><div class="f sel" style="justify-content:flex-start">Treasure Hunt Under The Bridge</div>
+    <label class="lbl">Thumbnail text</label><div class="f sel ph" style="justify-content:flex-start">FOUND IT | UNDER THE BRIDGE</div>
+    <label class="lbl">Type</label><div class="f sel">Gameplay<i data-i="chev"></i></div>
+    <div class="go"><span class="btn"><i data-i="sparkle"></i>Make video</span><span style="text-align:center;color:var(--muted);font-size:11.5px">Waits for Claude's plan · <span class="kbd">⌘↵</span></span></div></div>
+</div>
+<div class="queue"><div class="ql"><p class="eyebrow">Queue</p><b>1 · 2</b><small style="color:var(--muted);font-size:11px">running · done today</small></div>
+  <div class="jobs">
+    <div class="card jc"><div class="thumb" style="background-image:url(img/t2.jpg)"></div><div style="flex:1"><b>Losing The Cops</b><small>SHORTS 3/5 · 4 MIN LEFT</small><div class="bar"><i style="width:72%"></i></div></div></div>
+    <div class="card jc"><div class="thumb" style="background-image:url(img/t1.jpg)"></div><div style="flex:1"><b>Police Impound</b><small style="color:var(--green)">DONE · 10:12</small><div class="bar g"><i style="width:100%"></i></div></div></div>
+    <div class="card jc"><div class="thumb" style="background-image:url(img/c2.jpg)"></div><div style="flex:1"><b>Thumbnails · Impound</b><small style="color:var(--green)">DONE · 09:58</small><div class="bar g"><i style="width:100%"></i></div></div></div>
+  </div></div>
+</div><script src="icons.js"></script></body></html>

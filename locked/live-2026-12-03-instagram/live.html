@@ -1,0 +1,871 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Live Cricket</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#0f172a;--muted:#64748b;--soft:#334155;--gold:#facc15;--card:#ffffff;--line:#e2e8f0;--bg:#e9edf3;--dark:#0f172a;
+  --four:#2563eb;--six:#9333ea;--wkt:#dc2626;--teal:#2dd4bf;--blue:#1d4ed8;--tc:#1d4ed8;--ta:#ff9933}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:100%;height:100%;background:#03060d;overflow:hidden}
+body{font-family:Inter,sans-serif;color:var(--ink)}
+.num{font-family:"Space Grotesk",sans-serif;font-weight:700;font-variant-numeric:tabular-nums}
+.lbl{font-size:19px;font-weight:700;letter-spacing:.14em;color:var(--muted);text-transform:uppercase}
+#stage{position:absolute;left:0;top:0;width:1920px;height:1080px;transform-origin:0 0;overflow:hidden;background:var(--bg);
+  padding:32px 48px;display:flex;flex-direction:column;gap:22px}
+#hidden{display:none}
+
+/* top score bar (layout C, bigger) */
+#topbar{display:flex;flex-direction:column;background:var(--dark);color:#fff;border-radius:22px;height:176px;flex-shrink:0;overflow:hidden}
+#topbar .strip{height:46px;flex-shrink:0;background:#1e293b;display:flex;align-items:center;gap:18px;font-size:19px;font-weight:700;color:#e2e8f0}
+.live{height:100%;display:flex;align-items:center;gap:14px;background:#ef1c1c;color:#fff;padding:0 30px 0 26px;font-weight:900;font-size:25px;letter-spacing:.16em;
+  text-shadow:0 1px 2px rgba(0,0,0,.35);animation:liveglow 2s ease-in-out infinite}
+.live i{position:relative;width:14px;height:14px;border-radius:50%;background:#fff;flex-shrink:0}
+.live i::after{content:"";position:absolute;inset:0;border-radius:50%;background:#fff;animation:livering 1.6s ease-out infinite}
+@keyframes livering{0%{transform:scale(1);opacity:.8}100%{transform:scale(2.8);opacity:0}}
+@keyframes liveglow{50%{background:#ff3b3b}}
+@keyframes blink{50%{opacity:.25}}
+#vs{display:flex;align-items:center;gap:18px;min-width:0;white-space:nowrap}
+#vs .tm{display:flex;align-items:center;gap:10px}
+#vs .dot{width:26px;height:26px;border-radius:50%;box-sizing:border-box;border:3px solid;flex-shrink:0}
+#vs .v{width:34px;height:26px;border-radius:13px;background:#334155;color:#94a3b8;font-size:13px;font-weight:800;letter-spacing:.06em;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+#stage2.brk{align-self:stretch;display:flex;align-items:center;gap:12px;padding:0 26px;background:#facc15;color:#0f172a;font-weight:900;letter-spacing:.14em}
+#stage2.brk::before{content:"";width:11px;height:11px;border-radius:50%;background:#0f172a;animation:brkpulse 1.4s infinite}
+/* a break: INNINGS BREAK stays in the middle of the field, in the FOUR! / SIX! / WICKET! style; the scorecards keep taking turns */
+#brkmid{display:none;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:8;text-align:center;pointer-events:none;width:max-content}
+#brkmid .w{display:block;font-family:"Space Grotesk",sans-serif;font-weight:700;font-size:150px;line-height:.92;color:#fff;white-space:nowrap;
+  text-shadow:0 8px 0 #facc15,0 0 60px #facc15,0 18px 50px rgba(0,0,0,.5);-webkit-text-stroke:3px #facc15;animation:brkbeat 2.4s ease-in-out infinite}
+#brkmid .n{display:inline-block;margin-top:18px;font-size:38px;font-weight:800;color:#fff;background:rgba(15,23,42,.92);padding:8px 26px;border-radius:12px;border:2px solid #facc15}
+@keyframes brkbeat{50%{transform:scale(1.04)}}
+html.brkmode #brkmid{display:block}
+html.brkmode #fcap{visibility:hidden}
+@keyframes brkpulse{0%,100%{opacity:1}50%{opacity:.35}}
+#overcard{transition:box-shadow .3s}#overcard.done{box-shadow:inset 0 0 0 4px #facc15}
+#brktag{display:none;align-self:flex-start;align-items:center;gap:10px;margin:2px 0 4px;padding:6px 14px;border-radius:8px;background:#facc15;color:#0f172a;font-size:16px;font-weight:900;letter-spacing:.14em;text-transform:uppercase}
+#brktag::before{content:"";width:9px;height:9px;border-radius:50%;background:#0f172a;animation:brkpulse 1.4s infinite}
+#overcard.done #brktag{display:inline-flex}
+#stage2{margin-left:auto;padding-right:26px;font-size:17px;font-weight:700;letter-spacing:.12em;color:#94a3b8;white-space:nowrap;text-transform:uppercase}
+#demo{background:#334155;padding:3px 10px;border-radius:6px;font-weight:800;font-size:15px}
+#topbar .row{flex:1;min-height:0;display:flex;align-items:center;gap:24px;padding-left:28px}
+#badge{width:92px;height:92px;flex-shrink:0;border-radius:50%;background:var(--tc);border:5px solid var(--ta);box-sizing:border-box;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:28px;transition:background .6s}
+.tn{display:flex;flex-direction:column;gap:2px;min-width:0;max-width:380px}
+#teamname{font-size:32px;font-weight:800;line-height:1.1;white-space:nowrap}
+.tn .bat{font-size:16px;font-weight:800;letter-spacing:.16em;color:#94a3b8}
+#sc{font-size:108px;line-height:1;display:inline-block;margin-left:12px;flex-shrink:0}
+#sc.bump{animation:bump .7s}@keyframes bump{30%{transform:scale(1.08);color:var(--gold)}}
+#ovs{display:flex;flex-direction:column;gap:4px;padding-left:20px;border-left:2px solid #334155;flex-shrink:0}
+#ovs div{font-family:"Space Grotesk",Inter,sans-serif;font-size:34px;font-weight:700;line-height:1;white-space:nowrap}
+#ovs small{font-family:Inter,sans-serif;font-size:20px;font-weight:600;color:#94a3b8;margin-left:6px}
+#chase{margin-left:auto;height:100%;display:flex;min-width:0}
+#chase .txt{display:flex;flex-direction:column;justify-content:center;align-items:flex-end;gap:4px;padding:0 30px;min-width:0}
+#chase .big{font-family:"Space Grotesk",Inter,sans-serif;font-weight:700;font-size:46px;line-height:1;white-space:nowrap}#chase .big b{color:var(--gold)}
+#chase .big.res{font-size:38px;max-width:880px;white-space:nowrap;overflow:hidden}
+#chase .sub{font-size:24px;font-weight:700;color:#cbd5e1;white-space:nowrap}
+#chase .blk{width:250px;flex-shrink:0;background:var(--gold);color:var(--dark);display:flex;flex-direction:column;justify-content:center;align-items:center;gap:2px}
+#chase .blk span{font-size:18px;font-weight:800;letter-spacing:.16em}
+#chase .blk b{font-family:"Space Grotesk",Inter,sans-serif;font-weight:700;font-size:80px;line-height:1}
+
+/* field-first layout (?layout=field): the field view is the star; every card stays, in one slim column */
+.lf #fieldc{width:1240px;padding:14px 22px 6px}
+.lf .fhd .t1{font-size:24px}.lf .fcap{font-size:26px}
+.lf .fvsvg{height:116%;transform:rotateX(24deg) translateY(-1%)}
+.lf #rpo{grid-column:auto}.lf #over{flex-wrap:nowrap}
+.lf #cards{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto auto auto minmax(0,1fr);gap:14px}
+.lf .card{padding:10px 22px;gap:5px;border-radius:20px}.lf .card>*{flex-shrink:0}.lf #rpo>#bars{flex:1;min-height:0}
+.lf #bats{row-gap:4px;grid-template-columns:minmax(0,1fr) 44px 34px 26px 26px 60px}
+.lf #bats .n{font-size:22px;padding-top:2px}.lf #bats .r{font-size:28px}.lf #bats .c{font-size:18px}
+.lf #bowl .nm{font-size:26px}.lf #bowl .f{font-size:40px}
+.lf #over{gap:5px}.lf #over .ball{width:44px;height:44px;font-size:20px}
+.lf #part{font-size:38px}
+/* tidy right column: every stat kept; big numbers, small muted details, short chart */
+.lf #cards{grid-template-rows:auto auto auto auto minmax(0,1fr)!important;gap:12px!important}
+.lf .card{padding:12px 24px!important;gap:6px!important}
+.lf #bats{row-gap:6px!important}
+.lf #bats .n{font-size:26px!important}.lf #bats .r{font-size:34px!important}
+.lf #bats .c{font-size:19px!important;color:var(--muted,#7a8494)}
+.lf #bowl .nm{font-size:26px!important}.lf #bowl .f{font-size:44px!important}
+.lf #bowl .ec,.lf #bowl .oth{font-size:18px!important;color:var(--muted,#7a8494)}
+.lf #over{gap:6px!important}.lf #over .ball{width:46px!important;height:46px!important;font-size:21px!important}
+.lf #overruns{font-size:18px!important;color:var(--muted,#7a8494)}
+.lf #part{font-size:40px!important}.lf #lastw{font-size:17px!important;color:var(--muted,#7a8494)}
+.lf #rpo>#bars{min-height:0}
+.lf #burst{left:34.8%}
+/* field choices for the field-first layout: fn = night stadium, fw = wide camera (picked in VideoLab → Go live) */
+.lf.fn #fieldc{background:radial-gradient(ellipse 70% 60% at 50% 58%,#1d3b2a 0%,#0f2a1f 35%,#0b1220 70%,#0a0f1a 100%)!important}
+.lf.fn #fieldc::before{content:"";position:absolute;inset:0;pointer-events:none;border-radius:24px;
+  background:radial-gradient(circle at 6% 8%,rgba(255,255,240,.22),transparent 18%),radial-gradient(circle at 94% 8%,rgba(255,255,240,.22),transparent 18%),
+             radial-gradient(circle at 6% 96%,rgba(255,255,240,.10),transparent 16%),radial-gradient(circle at 94% 96%,rgba(255,255,240,.10),transparent 16%)}
+.lf.fn #fieldc{position:relative}
+.lf.fn .fhd .t1{color:#fff}.lf.fn .fset{color:#94a3b8!important}.lf.fn .fcap{color:#facc15!important}
+.lf.fw .fvsvg{height:138%!important;transform:rotateX(42deg) translateY(-5%)!important;transform-origin:50% 50%!important}
+/* right panel choices for the field layout: pd = R1 dark, pl = R2 light (picked in VideoLab → Go live → Layout) */
+.lf.pd #cards{display:flex!important;flex-direction:column;gap:0!important;border-radius:24px;overflow:hidden;padding:4px 0}
+.lf.pd #cards>.card{border-radius:0!important;padding:14px 26px!important;gap:6px!important;flex:0 0 auto;box-shadow:none!important;outline:none!important;border:0!important}
+.lf.pd #cards>.card+.card{border-top:1px solid var(--div)!important}
+.lf.pd #rpo{flex:1 1 auto!important;min-height:150px}
+.lf.pd #overcard{display:grid!important;grid-template-columns:auto 1fr;align-items:center;row-gap:8px!important}
+.lf.pd #overcard>#over,.lf.pd #overcard>#overruns{grid-column:1 / -1}
+.lf.pd #brktag{justify-self:end;margin:0!important;font-size:13px!important;padding:4px 10px!important}
+.lf.pd #lastw{font-size:16px!important;line-height:1.3}
+.lf.pd .bar:nth-last-child(n+13){display:none}
+.lf.pd .bar b{font-size:16px}
+
+.lf.pd #cards{background:#0f172a;--div:rgba(255,255,255,.10)}
+.lf.pd #cards>.card{background:transparent!important;color:#fff}
+.lf.pd #cards .lbl{color:#94a3b8}
+.lf.pd #bats .h{color:#94a3b8;border-bottom-color:rgba(255,255,255,.12)}
+.lf.pd #bats .n{color:#cbd5e1}.lf.pd #bats .n.on{color:#fff}.lf.pd #bats .r{color:#fff}.lf.pd #bats .c{color:#94a3b8!important}
+.lf.pd #bowl .nm{color:#fff}.lf.pd #bowl .f{color:#facc15}.lf.pd #bowl .f small{color:#94a3b8}
+.lf.pd #bowl .ec,.lf.pd #bowl .oth{color:#94a3b8!important}.lf.pd #bowl .oth{border-top-color:rgba(255,255,255,.12)}.lf.pd #bowl .oth b{color:#fff}
+.lf.pd .ball{background:#1e293b;color:#fff}.lf.pd .ball.empty{background:none;border-color:#475569}
+.lf.pd #overcard.done{box-shadow:inset 6px 0 0 #facc15!important}
+.lf.pd .note,.lf.pd #overruns,.lf.pd #lastw{color:#cbd5e1!important}
+.lf.pd #part{color:#fff}.lf.pd #part small{color:#94a3b8}
+.lf.pd .bar i{background:#3b82f6}.lf.pd .bar.cur i{background:#facc15}.lf.pd .bar b{color:#fff}.lf.pd .bar span{color:#94a3b8}
+.lf.pd #rpo .hd span:last-child{color:#94a3b8}
+.lf.pl #cards{display:flex!important;flex-direction:column;gap:0!important;border-radius:24px;overflow:hidden;padding:4px 0}
+.lf.pl #cards>.card{border-radius:0!important;padding:14px 26px!important;gap:6px!important;flex:0 0 auto;box-shadow:none!important;outline:none!important;border:0!important}
+.lf.pl #cards>.card+.card{border-top:1px solid var(--div)!important}
+.lf.pl #rpo{flex:1 1 auto!important;min-height:150px}
+.lf.pl #overcard{display:grid!important;grid-template-columns:auto 1fr;align-items:center;row-gap:8px!important}
+.lf.pl #overcard>#over,.lf.pl #overcard>#overruns{grid-column:1 / -1}
+.lf.pl #brktag{justify-self:end;margin:0!important;font-size:13px!important;padding:4px 10px!important}
+.lf.pl #lastw{font-size:16px!important;line-height:1.3}
+.lf.pl .bar:nth-last-child(n+13){display:none}
+.lf.pl .bar b{font-size:16px}
+
+.lf.pl #cards{background:#fff;--div:#e8edf3}
+.lf.pl #cards>.card{background:transparent!important}
+.lf.pl #overcard.done{box-shadow:inset 6px 0 0 #facc15!important}
+/* main: wagon wheel left, cards right (layout C) */
+#main{flex:1;min-height:0;display:flex;gap:24px}
+#fieldc{width:900px;flex-shrink:0;background:var(--card);border-radius:24px;padding:20px 28px 10px;display:flex;flex-direction:column;gap:4px;min-height:0;transition:box-shadow .4s}
+#fieldc.hit{box-shadow:0 0 0 5px var(--hc),0 0 44px var(--hc)}
+.fhd{display:flex;align-items:baseline;gap:16px;white-space:nowrap}.fhd .t1{font-size:30px;font-weight:800}
+.fset{font-size:15px;font-weight:600;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.fcap{margin-left:auto;flex-shrink:0;font-size:24px;font-weight:700;color:var(--blue);overflow:hidden;text-overflow:ellipsis}
+#fv{flex:1;min-height:0;perspective:1700px;display:flex;align-items:center;justify-content:center;overflow:hidden;border-radius:16px}
+.fvsvg{width:100%;height:121%;transform:rotateX(26deg) translateY(-1%);transform-origin:50% 55%}
+#wwc{gap:6px}#wwc .hd{display:flex;align-items:baseline;gap:10px;white-space:nowrap}#wwc .sub{font-size:16px;color:var(--muted);font-weight:600;overflow:hidden;text-overflow:ellipsis}
+#wwc .legend{font-size:16px;gap:16px}#wwc .legend i{width:20px}
+#wheelc{width:880px;flex-shrink:0;background:var(--card);border-radius:24px;padding:22px 32px;display:flex;flex-direction:column;gap:8px;min-height:0;transition:box-shadow .4s}
+#wheelc .hd{display:flex;align-items:baseline;gap:16px;white-space:nowrap}
+#wheelc .hd .t1{font-size:30px;font-weight:800}#wheelc .hd .sub{font-size:21px;font-weight:600;color:#475569}
+#wheel{flex:1;min-height:0;display:flex;align-items:center;justify-content:center}
+#wheel svg{height:100%;width:auto}
+.shot{stroke-linecap:round;fill:none}.shot.old{opacity:.35}
+.lastdot{animation:lastpulse 1.6s ease-in-out infinite}@keyframes lastpulse{50%{opacity:.55}}
+.shot.new{stroke-dasharray:1000;stroke-dashoffset:1000;animation:draw 1s ease-out forwards}@keyframes draw{to{stroke-dashoffset:0}}
+#ballc{filter:drop-shadow(0 0 6px rgba(239,68,68,.9))}
+#stumpsA.fly rect:nth-child(1){animation:s1 .7s ease-out forwards}#stumpsA.fly rect:nth-child(2){animation:s2 .7s ease-out forwards}#stumpsA.fly rect:nth-child(3){animation:s3 .7s ease-out forwards}
+@keyframes s1{to{transform:translate(-26px,40px) rotate(-50deg);transform-origin:394px 460px}}
+@keyframes s2{to{transform:translate(0,52px) rotate(20deg);transform-origin:400px 460px}}
+@keyframes s3{to{transform:translate(28px,38px) rotate(55deg);transform-origin:406px 460px}}
+#wheelc.hit{box-shadow:0 0 0 4px var(--hc),0 0 40px var(--hc)}
+.legend{display:flex;gap:28px;font-size:20px;font-weight:700;color:var(--soft)}.legend span{display:flex;align-items:center;gap:8px}.legend i{width:28px;height:6px;border-radius:3px}
+.legend .r{margin-left:auto;color:var(--muted);font-weight:600}
+#cards{flex:1;min-width:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:minmax(0,1.25fr) minmax(0,1fr) minmax(0,.7fr);gap:24px}
+.card{background:var(--card);border-radius:24px;padding:22px 28px;display:flex;flex-direction:column;gap:12px;min-width:0;min-height:0}
+.bt{display:flex;align-items:baseline;gap:10px;font-size:34px;font-weight:700;color:var(--soft)}
+.bt.on{color:var(--ink);font-weight:800}.bt .nm{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.bt .st{color:#9a3412}
+.bt small{font-size:22px;color:var(--muted);font-weight:600}
+#bats{display:grid;grid-template-columns:minmax(0,1fr) 46px 36px 26px 26px 64px;column-gap:4px;row-gap:14px;align-items:baseline;margin-top:4px}
+#bats .h{font-size:14px;font-weight:800;letter-spacing:.12em;color:var(--muted);text-align:right;padding-bottom:4px;border-bottom:2px solid #eef1f6}
+#bats .h:first-child{text-align:left}
+#bats .n{font-size:24px;font-weight:700;color:var(--soft);white-space:nowrap;display:flex;min-width:0;padding-top:8px}
+#bats .n b{font-weight:inherit;min-width:0;overflow:hidden;text-overflow:ellipsis}
+#bats .n.on{color:var(--ink);font-weight:800}#bats .n.on::after{content:"*";color:#9a3412;margin-left:2px;flex-shrink:0}
+#bats .r{font-size:32px;font-weight:800;color:var(--ink);text-align:right;font-variant-numeric:tabular-nums}
+#bats .c{font-size:20px;font-weight:600;color:var(--muted);text-align:right;font-variant-numeric:tabular-nums}
+.bx{display:flex;gap:18px;font-size:19px;font-weight:700;color:var(--muted);margin-top:2px}.bx span{display:flex;align-items:center;gap:7px}
+.bx i{width:12px;height:12px;border-radius:50%}.bx i.b4{background:var(--four)}.bx i.b6{background:var(--six)}
+.note{font-size:21px;color:#475569;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#lastw{font-size:19px;padding-bottom:4px;white-space:normal;display:-webkit-box;-webkit-line-clamp:2;line-clamp:2;-webkit-box-orient:vertical;line-height:1.3}
+#bowl .nm{font-size:34px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#bowl .f{font-size:52px;color:var(--blue);line-height:1}#bowl .f small{font-size:26px;color:var(--muted)}
+#part{font-size:52px;line-height:1}#part small{font-size:24px;color:var(--muted);font-family:Inter,sans-serif;font-weight:600}
+.balls{display:flex;gap:8px;flex-wrap:wrap}#over{gap:6px}
+.ball{width:56px;height:56px;flex-shrink:0;border-radius:50%;background:var(--line);display:flex;align-items:center;justify-content:center;font-size:25px;font-weight:800}
+.ball.b4{background:var(--four);color:#fff}.ball.b6{background:var(--six);color:#fff}.ball.W{background:var(--wkt);color:#fff}.ball.x{background:#94a3b8;color:#fff;font-size:18px}
+.ball.empty{background:none;border:3px dashed #cbd5e1}
+.ball.pop{animation:pop .5s}@keyframes pop{0%{transform:scale(.2)}70%{transform:scale(1.15)}}
+#rpo{grid-column:span 2}
+#rpo .hd{display:flex;align-items:baseline;gap:12px}#rpo .hd .wk{font-style:normal;font-size:13px;font-weight:800;color:#fff;background:var(--wkt);border-radius:5px;padding:1px 5px}
+#rpo .hd span:last-child{margin-left:auto;font-size:18px;font-weight:600;color:var(--muted)}
+#bars{flex:1;min-height:0;display:flex;align-items:flex-end;gap:8px}
+#bowl .ec{font-size:19px;font-weight:700;color:var(--muted);margin-top:6px}
+#bowl .oth{margin-top:auto;padding-top:14px;border-top:2px solid #eef1f6;font-size:20px;font-weight:700;color:var(--muted);display:flex;justify-content:space-between;gap:12px}
+#bowl .oth b{color:var(--ink,#0f172a);font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#over.done .ball{opacity:.75}
+#over.many{flex-wrap:nowrap;gap:6px}#over.many .ball{width:46px;height:46px;font-size:20px;flex:0 0 46px}
+.bar{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:5px;height:100%;max-width:80px}
+.bar i{display:block;width:100%;border-radius:6px 6px 0 0;background:#93c5fd;position:relative;transition:height .8s}
+.bar.cur i{background:var(--blue)}
+.bar i.w{border-top:9px solid var(--wkt)}
+.bar b{font-size:17px;font-weight:800;display:flex;align-items:center;gap:4px;white-space:nowrap}
+.bar b em{font-style:normal;font-size:13px;font-weight:800;color:#fff;background:var(--wkt);border-radius:5px;padding:1px 5px}.bar span{font-size:14px;color:var(--muted);font-weight:700}
+
+/* commentary bar (layout C bottom) */
+/* commentary subtitle bar: hidden (the voices still speak); add ?subs=1 to the page link to show it */
+#comm{display:none}body.subs #comm{display:flex}
+#comm{align-items:center;gap:22px;background:var(--dark);color:#fff;border-radius:22px;padding:16px 30px;height:104px;flex-shrink:0}
+#comm .mic{width:60px;height:60px;border-radius:50%;background:var(--gold);display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:background .3s}
+#comm.p2 .mic{background:var(--teal)}
+#comm.talk .mic{animation:talk .45s infinite alternate}@keyframes talk{to{transform:scale(1.1)}}
+#comm .t{flex:1;font-size:32px;font-weight:700;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+#comm.idle .t{opacity:.6}
+#handle{font-size:21px;font-weight:700;color:#94a3b8;white-space:nowrap}
+
+/* big moments */
+#flash{position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle at 50% 45%,var(--c,#fff) 0%,transparent 60%);opacity:0;z-index:8}
+#flash.on{animation:flash 1.1s ease-out}@keyframes flash{15%{opacity:.4}100%{opacity:0}}
+#fieldc{position:relative}
+.fcap .rc{display:inline-flex;gap:6px;margin-left:12px;vertical-align:middle}
+.fcap .rc i{font-style:normal;min-width:30px;height:30px;padding:0 6px;box-sizing:border-box;border-radius:15px;display:inline-flex;align-items:center;justify-content:center;font-size:17px;font-weight:800;background:rgba(255,255,255,.16);color:#fff}
+.fcap .rc i.f{background:#16a34a}.fcap .rc i.s{background:#9333ea}.fcap .rc i.w{background:#dc2626}.fcap .rc i.d{opacity:.55}
+.fcap .rc.sync i{opacity:.28;transform:scale(.85);transition:opacity .25s,transform .3s cubic-bezier(.2,1.6,.4,1)}.fcap .rc.sync i.lit{opacity:1;transform:scale(1)}.fcap .rc.sync i.now{transform:scale(1.25);box-shadow:0 0 0 3px #fde047}
+#checkbar{position:absolute;left:50%;top:64px;transform:translateX(-50%);z-index:8;display:none;align-items:center;gap:14px;
+  padding:12px 26px;border-radius:14px;background:#f59e0b;color:#111827;font:800 34px/1 'Space Grotesk',Inter,sans-serif;
+  letter-spacing:.04em;box-shadow:0 10px 30px rgba(0,0,0,.35);white-space:nowrap;animation:checkpulse 1.4s ease-in-out infinite}
+#checkbar.on{display:flex}#checkbar small{font:700 22px/1 Inter,sans-serif;letter-spacing:0;opacity:.85}
+#checkbar .dot{width:16px;height:16px;border-radius:50%;background:#111827;animation:checkdot 1s ease-in-out infinite}
+@keyframes checkpulse{0%,100%{box-shadow:0 10px 30px rgba(0,0,0,.35),0 0 0 0 rgba(245,158,11,.6)}50%{box-shadow:0 10px 30px rgba(0,0,0,.35),0 0 0 14px rgba(245,158,11,0)}}
+@keyframes checkdot{0%,100%{opacity:1}50%{opacity:.25}}
+#burst{position:absolute;left:50%;top:46%;transform:translate(-50%,-50%) scale(.3);opacity:0;z-index:9;text-align:center;pointer-events:none}
+#burst{width:max-content}#burst .w{white-space:nowrap}
+#burst .w{display:block;font-family:"Space Grotesk",sans-serif;font-weight:700;font-size:280px;line-height:.9;color:#fff;
+  text-shadow:0 10px 0 var(--c),0 0 70px var(--c),0 20px 60px rgba(0,0,0,.45);-webkit-text-stroke:4px var(--c)}
+#burst .n{display:inline-block;margin-top:14px;font-size:40px;font-weight:800;color:#fff;background:rgba(15,23,42,.92);padding:8px 26px;border-radius:12px;border:2px solid var(--c)}
+#burst.on{animation:burst 2.4s cubic-bezier(.2,.9,.3,1.2) forwards}#burst.on.shake .w{animation:shake .5s .2s}
+@keyframes burst{0%{opacity:0;transform:translate(-50%,-50%) scale(.3)}12%{opacity:1;transform:translate(-50%,-50%) scale(1.06)}20%{transform:translate(-50%,-50%) scale(1)}82%{opacity:1}100%{opacity:0;transform:translate(-50%,-50%) scale(1.04)}}
+@keyframes shake{20%,60%{transform:translateX(-14px)}40%,80%{transform:translateX(14px)}}
+
+/* full screens: starting soon, break, result */
+.screen{position:absolute;inset:0;z-index:7;display:none;flex-direction:column;align-items:center;justify-content:center;gap:26px;text-align:center;background:var(--bg)}
+.screen h2{font-size:34px;font-weight:800;letter-spacing:.3em;color:var(--blue)}.screen h1{font-size:76px;font-weight:800;max-width:1500px}
+.screen p{font-size:32px;color:#475569;font-weight:600;max-width:1400px}
+.vs{display:flex;align-items:center;gap:60px}.vs .v{font-size:60px;font-weight:800;color:var(--muted)}
+.bd{width:200px;height:200px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:62px;font-weight:800;color:#fff}
+.inns{display:flex;gap:50px;font-size:46px;font-weight:800}.inns span{color:var(--muted);font-size:30px}
+body.m-soon #soon,body.m-break #brk,body.m-result #res{display:flex}
+/* result: the winner in their colours */
+#res{background:radial-gradient(ellipse at 50% 35%,color-mix(in srgb,var(--wc,#1e3a8a) 88%,#fff) 0%,var(--wc,#1e3a8a) 45%,color-mix(in srgb,var(--wc,#1e3a8a) 55%,#000) 100%);color:#fff;gap:30px;overflow:hidden}
+#confetti{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#res>*:not(canvas){position:relative}
+.rtag{font-size:26px;font-weight:800;letter-spacing:.32em;color:var(--wa,#facc15);text-transform:uppercase}
+.rwin{display:flex;align-items:center;gap:40px}
+.rwin .bd{width:190px;height:190px;font-size:58px;box-shadow:0 0 0 10px rgba(255,255,255,.18),0 20px 60px rgba(0,0,0,.35)}
+.rch{font-size:44px;font-weight:900;letter-spacing:.24em;color:var(--wa,#facc15);text-align:left;animation:pulse 1.6s ease-in-out infinite}
+.rteam{font-size:96px;font-weight:900;line-height:1;text-align:left}
+#res h1{font-size:60px;font-weight:800;color:#fff;max-width:1600px}
+.rinns{display:flex;gap:28px}
+.rinns .c{background:rgba(255,255,255,.12);border:2px solid rgba(255,255,255,.18);border-radius:22px;padding:20px 36px;min-width:380px;text-align:left}
+.rinns .c.w{background:rgba(255,255,255,.22);border-color:var(--wa,#facc15)}
+.rinns .t{font-size:24px;font-weight:800;letter-spacing:.14em;opacity:.85}.rinns .s{font-family:"Space Grotesk",Inter,sans-serif;font-size:70px;font-weight:700;line-height:1.1}
+.rinns .o{font-size:24px;font-weight:700;opacity:.75}
+#res .rthanks{color:rgba(255,255,255,.85);font-size:30px}
+#sound{position:absolute;right:24px;top:220px;z-index:20;display:none;background:var(--gold);color:#111;font-weight:800;font-size:22px;padding:12px 20px;border-radius:12px;cursor:pointer}
+/* between overs / breaks: full batting and bowling cards over the right-hand cards only, never the field (2026-12-02) */
+#cards{position:relative}
+#sccard{position:absolute;inset:0;z-index:6;display:none;overflow:hidden;gap:16px}
+#sccard.on{display:flex;animation:scin .45s ease-out}
+@keyframes scin{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+#sccard .hd{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+#scsub{font:700 18px/1.2 Inter,sans-serif;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#scrows{display:grid;column-gap:18px;row-gap:10px;align-content:start;font:700 22px/1.15 Inter,sans-serif;color:var(--ink)}
+#scrows .h{font:800 13px/1 Inter,sans-serif;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);padding-bottom:2px}
+#scrows .r{text-align:right;font-variant-numeric:tabular-nums}
+#scrows .nm{min-width:0}
+#scrows .nm b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#scrows .nm small{display:block;font:600 14px/1.25 Inter,sans-serif;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#scrows .hl{color:#9a3412}
+.lf.pl #cards>#sccard.card,.lf.pd #cards>#sccard.card{position:absolute!important;inset:0;padding:18px 26px!important;gap:14px!important;border:0!important;border-radius:24px!important}
+.lf.pl #cards>#sccard.card{background:#fff!important}
+.lf.pd #cards>#sccard.card{background:#0f172a!important}
+.lf.pd #scrows{color:#fff}.lf.pd #scrows .h,.lf.pd #scrows .nm small,.lf.pd #scsub{color:#94a3b8}
+.lf.pd #scrows .hl{color:#fbbf24}
+#sccard:not(.on){display:none!important}
+#scrows .h.r,#scrows .c,#scrows .big{padding-left:6px}
+#scrows{column-gap:0!important;row-gap:7px!important;align-items:baseline}
+#scrows .h{font-size:13px!important;font-weight:800;letter-spacing:.12em;padding-bottom:5px!important;border-bottom:2px solid var(--line,#eef1f6)}
+#scrows .nm b{font-size:20px;font-weight:700;color:var(--soft)}
+#scrows .nm small{font-size:13px!important}
+#scrows .big{font-size:24px;font-weight:800;color:var(--ink);text-align:right;font-variant-numeric:tabular-nums}
+#scrows .c{font-size:17px;font-weight:600;color:var(--muted);text-align:right;font-variant-numeric:tabular-nums}
+#scrows .scno b{color:var(--ink)}#scrows .scno b::after{content:"*";color:#9a3412!important;margin-left:2px}
+#scrows .hl b,#scrows .big.hl{color:#9a3412}
+.lf.pd #scrows .nm b{color:#cbd5e1}.lf.pd #scrows .scno b{color:#fff}.lf.pd #scrows .big{color:#fff}.lf.pd #scrows .c{color:#94a3b8}.lf.pd #scrows .h{border-bottom-color:rgba(255,255,255,.12)}
+/* v3 enhanced: team dot, row lines, rows fill the card, amber standouts, gold bar on the bowler who just finished, fade on switch */
+#scsub{color:var(--ink,#0f172a)!important;display:flex;align-items:center;gap:8px}
+#scsub i{width:12px;height:12px;border-radius:50%;flex-shrink:0}
+#sccard #scrows{flex:1;align-content:space-evenly;animation:scfade .5s ease-out}
+@keyframes scfade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+#scrows>div:not(.h){border-bottom:1px solid var(--line,#eef1f6);padding-bottom:6px}
+#sccard #scrows{align-items:stretch!important}
+#scrows>div{display:flex;flex-direction:column;justify-content:flex-end}
+#scrows>.c,#scrows>.big,#scrows>.h.r{align-items:flex-end}
+#scrows .amb{color:#9a3412!important}
+#scrows .jb{background:rgba(250,204,21,.16)}#scrows .jb.nm{box-shadow:inset 5px 0 0 #facc15;padding-left:10px}
+.lf.pd #scsub{color:#fff!important}.lf.pd #scrows>div:not(.h){border-bottom-color:rgba(255,255,255,.08)}
+/* fonts exactly as the live panel: names Inter 800 dark, numbers Space Grotesk 700, secondary Inter 700 grey */
+#scrows .nm b{font:800 21px/1.15 Inter,sans-serif!important;color:var(--ink,#0f172a)!important}
+#scrows .nm small{font:700 13px/1.25 Inter,sans-serif!important;color:var(--muted)!important}
+#scrows .big{font:700 28px/1 "Space Grotesk",sans-serif!important;color:var(--ink,#0f172a)}
+#scrows .c{font:600 19px/1 "Space Grotesk",sans-serif!important;color:var(--muted)!important}
+#scrows .h{font:700 13px/1 Inter,sans-serif!important;letter-spacing:.14em!important;color:var(--muted)!important}
+#scsub{font:800 18px/1.2 Inter,sans-serif!important}
+#scrows .nm small.crease{color:#15803d!important;font-weight:800!important}
+.lf.pd #scrows .nm b,.lf.pd #scrows .big{color:#fff!important}.lf.pd #scrows .nm small.crease{color:#4ade80!important}
+/* v3e: only loaded weights (Space Grotesk 500/700), key column strip, header band, animations (2026-12-02) */
+#scrows .c{font-weight:500!important}
+#scrows .h{background:var(--bg,#f1f4f8);padding-top:8px!important;border-bottom:0!important}
+#scrows .h:first-child{border-radius:8px 0 0 8px;padding-left:10px}#scrows .h:last-child{border-radius:0 8px 8px 0;padding-right:8px}
+#scrows .key{background:rgba(148,163,184,.10)}
+#scrows .key.h{background:rgba(148,163,184,.22)}
+#scrows .key.jb{background:rgba(250,204,21,.24)}
+#scrows>div.rw{opacity:0;animation:scrow .45s cubic-bezier(.2,.8,.2,1) forwards;animation-delay:calc(var(--i)*55ms + 120ms)}
+@keyframes scrow{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}
+#scrows>div.rw.jb{background-image:linear-gradient(90deg,rgba(250,204,21,.16),rgba(250,204,21,.16));background-repeat:no-repeat;background-size:0 100%;animation:scrow .45s cubic-bezier(.2,.8,.2,1) forwards,scsweep .7s ease-out forwards;animation-delay:calc(var(--i)*55ms + 120ms),calc(var(--i)*55ms + 450ms)}
+#scrows div.jb{background-color:transparent}
+#scrows .key.jb{background-color:rgba(250,204,21,.10)}
+@keyframes scsweep{to{background-size:100% 100%}}
+#scrows>div.rw.amb{animation:scrow .45s cubic-bezier(.2,.8,.2,1) forwards,scpulse 1s ease-out forwards;animation-delay:calc(var(--i)*55ms + 120ms),1.2s}
+@keyframes scpulse{0%{text-shadow:0 0 0 rgba(217,119,6,0)}40%{text-shadow:0 0 18px rgba(217,119,6,.7)}100%{text-shadow:0 0 0 rgba(217,119,6,0)}}
+/* names only in Montserrat (2026-12-02) */
+#scrows .nm b{font-family:Montserrat,sans-serif!important;font-weight:700!important;font-size:20px!important}
+/* whole row one even gold band for current batters / just-bowled bowler */
+#scrows>div.rw.jb{background-image:linear-gradient(90deg,rgba(250,204,21,.24),rgba(250,204,21,.24))!important}
+#scrows .key.jb,#scrows div.jb{background-color:transparent!important}
+/* bowling: W centred in its own strip, clear gap from R */
+#scrows .key:not(.nm){justify-content:flex-end;align-items:center!important;padding-left:0!important}
+#scrows>div.rw.amb.jb{animation:scrow .45s cubic-bezier(.2,.8,.2,1) forwards,scsweep .7s ease-out forwards,scpulse 1s ease-out forwards;animation-delay:calc(var(--i)*55ms + 120ms),calc(var(--i)*55ms + 450ms),1.2s}
+/* break/result cycle: hide the full-screen BREAK/RESULT screen while the scorecards show */
+html.scview .screen{display:none!important}
+html.scview #fcap{visibility:hidden}  /* no "Waiting for the next ball" while the break/result scorecards show */
+/* scorecard text in Montserrat (primary); numbers stay Space Grotesk (2026-12-02) */
+#sclbl{font:800 17px/1 Montserrat,sans-serif!important;letter-spacing:.16em!important}
+#scsub{font:700 18px/1.2 Montserrat,sans-serif!important}
+#scrows .h{font:700 12px/1 Montserrat,sans-serif!important;letter-spacing:.12em!important}
+#scrows .nm b{font:700 20px/1.15 Montserrat,sans-serif!important}
+#scrows .nm small{font:500 13px/1.3 Montserrat,sans-serif!important;color:#64748b!important}
+#scdots{display:flex;gap:6px;margin-left:auto}#scdots i{width:8px;height:8px;border-radius:50%;background:var(--line)}#scdots i.on{background:var(--muted)}
+#scrows .scyet.key{background:none!important}#scrows .scyet b{color:var(--muted)!important;font-weight:600!important}#scrows .scyet small{font-style:italic}
+.lf.pd #scrows .scyet.key{background:none!important}#scrows .scyet b{color:#64748b!important}
+#sccard.many #scrows .nm b{font-size:19px!important}#sccard.many #scrows .nm small{font-size:12px!important}#sccard.many #scrows .big{font-size:25px!important}#sccard.many #scrows .c{font-size:17px!important}#sccard.many #scrows>div:not(.h){padding-bottom:4px}
+</style>
+</head>
+<body class="m-live">
+<div id="stage">
+  <div id="hidden"><span id="title"></span><span id="series"></span><span id="status"></span></div>
+  <div id="topbar">
+    <div class="strip">
+      <div class="live"><i></i>LIVE</div>
+      <div id="vs"></div>
+      <div id="demo" style="display:none">DEMO</div>
+      <div id="stage2"></div>
+    </div>
+    <div class="row">
+      <div id="badge"></div>
+      <div class="tn"><div id="teamname"></div><div class="bat">BATTING</div></div>
+      <div id="sc" class="num">0/0</div>
+      <div id="ovs"></div>
+      <div id="chase"></div>
+    </div>
+  </div>
+
+  <div id="main">
+    <div id="fieldc">
+      <div class="fhd"><span class="t1">Field view</span><span class="fset" id="fset"></span><span class="fcap" id="fcap">Waiting for the next ball</span></div>
+      <div id="brkmid"><span class="w"></span><span class="n"></span></div>
+      <div id="fv"></div>
+      <div id="checkbar"><span class="dot"></span>CHECKING…<small></small></div>
+    </div>
+    <div id="cards">
+      <div class="card" id="sccard"><div class="hd"><span class="lbl" id="sclbl">Batting</span><span id="scsub"></span><span id="scdots"><i></i><i></i></span></div><div id="scrows"></div></div>
+      <div class="card"><span class="lbl">Batters</span><div id="bats"></div></div>
+      <div class="card" id="bowl"><span class="lbl">Bowler</span><div class="nm"></div><div class="f num"></div><div class="ec"></div><div class="oth"></div></div>
+      <div class="card" id="overcard"><span class="lbl" id="overlbl">This over</span><span id="brktag">Over break · end of over</span><div class="balls" id="over"></div><div class="note" id="overruns"></div></div>
+      <div class="card"><span class="lbl">Partnership</span><div id="part" class="num"></div><div class="note" id="lastw"></div></div>
+      <div class="card" id="rpo"><div class="hd"><span class="lbl">Runs per over</span><span><em class="wk">W</em> = wickets in the over</span></div><div id="bars"></div></div>
+    </div>
+  </div>
+
+  <div id="comm" class="idle"><div class="mic"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#0f172a" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><path d="M12 17v5"/></svg></div><div class="t">Live commentary starting…</div><div id="handle">__HANDLE__</div></div>
+
+  <div id="flash"></div>
+  <div id="burst"><span class="w"></span><span class="n"></span></div>
+  <div id="soon" class="screen"><h2>STARTING SOON</h2><div class="vs" id="soonvs"></div><h1 id="soontitle"></h1><p id="soonstatus"></p></div>
+  <div id="brk" class="screen"><h2>BREAK</h2><h1 id="brkstatus"></h1><div class="inns" id="brkinn"></div><p id="brkmsg"></p></div>
+  <div id="res" class="screen"><canvas id="confetti"></canvas>
+    <div class="rtag" id="rtag">RESULT</div>
+    <div class="rwin" id="rwin"></div>
+    <h1 id="resstatus"></h1>
+    <div class="rinns" id="resinn"></div>
+    <p class="rthanks">Thanks for watching · Like &amp; Subscribe 🙏</p></div>
+  <div id="sound" onclick="unlock()">🔊 Click to enable sound (not needed in OBS)</div>
+</div>
+<script>
+if(/[?&]layout=field\b/.test(location.search))document.documentElement.classList.add("lf",/[?&]panel=light\b/.test(location.search)?"pl":"pd");
+// field view: the 3D players (?field=3d) or the flat one; the 3D view needs WebGL, else the flat one is used
+(function(){const want=new URLSearchParams(location.search).get("field")==="3d";
+  let gl=false;try{gl=!!document.createElement("canvas").getContext("webgl2")}catch(e){}
+  const s=document.createElement("script");
+  if(want&&gl){s.type="module";s.src="/static/field3d.js?v=3"}else{s.src="/static/fieldview.js?v=34";s.defer=true}
+  document.head.appendChild(s)})();
+</script>
+<script>
+// the result/status line: shrink the font until the whole line fits (never cut it off)
+function fitRes(){const tn=document.getElementById("teamname");document.querySelectorAll("#chase .big.res").forEach(el=>{let f=38;el.style.fontSize=f+"px";const tight=()=>el.scrollWidth>el.clientWidth+1||(tn&&tn.scrollWidth>tn.clientWidth+1);while(tight()&&f>22){f-=1;el.style.fontSize=f+"px"}})}
+const COLORS={IND:["#1d4ed8","#ff9933"],NZ:["#1f2937","#d1d5db"],AUS:["#166534","#facc15"],ENG:["#1e3a8a","#dc2626"],PAK:["#166534","#e5e7eb"],SA:["#15803d","#facc15"],RSA:["#15803d","#facc15"],SL:["#1e40af","#facc15"],BAN:["#047857","#dc2626"],AFG:["#1d4ed8","#dc2626"],WI:["#7f1d1d","#facc15"],IRE:["#15803d","#e5e7eb"],ZIM:["#b91c1c","#facc15"]};
+// league sides (kit colours only, no logos)
+Object.assign(COLORS,{IRE:["#15803d","#e5e7eb"],ZIM:["#b91c1c","#facc15"],SCO:["#1e3a8a","#c4b5fd"],NED:["#ea580c","#1e3a8a"],NEP:["#1d4ed8","#dc2626"],UAE:["#166534","#dc2626"],USA:["#1e3a8a","#dc2626"],OMN:["#b91c1c","#16a34a"],CAN:["#dc2626","#e5e7eb"],NAM:["#1e40af","#dc2626"],
+  CSK:["#facc15","#1e3a8a"],MI:["#1d4ed8","#facc15"],RCB:["#b91c1c","#111827"],KKR:["#4c1d95","#facc15"],SRH:["#ea580c","#111827"],DC:["#1e40af","#dc2626"],PBKS:["#dc2626","#e5e7eb"],RR:["#db2777","#1e3a8a"],GT:["#1e293b","#d4af37"],LSG:["#0ea5e9","#f97316"],
+  SYS:["#db2777","#e5e7eb"],STA:["#16a34a","#e5e7eb"],HEA:["#0f766e","#e5e7eb"],SCO_BBL:["#ea580c","#111827"],REN:["#dc2626","#e5e7eb"],THU:["#84cc16","#111827"],HUR:["#7c3aed","#e5e7eb"],STR:["#1d4ed8","#e5e7eb"],
+  ADKR:["#3a225d","#d4b23c"],MIE:["#004c93","#d1ab3e"]});
+// any other side: strip women's / A-team suffixes to find the national colours, else a steady colour from the code
+const PALETTE=[["#0f766e","#fde047"],["#7c2d12","#fdba74"],["#312e81","#a5b4fc"],["#14532d","#86efac"],["#831843","#f9a8d4"],["#1e3a8a","#7dd3fc"],["#713f12","#fde68a"],["#3f3f46","#f4f4f5"]];
+const col=c=>{c=String(c||"").toUpperCase().trim();if(COLORS[c])return COLORS[c];
+  const base=c.replace(/[-\s]*(WMN|WOMEN|W|A|U19)$/,"");if(COLORS[base])return COLORS[base];
+  let h=0;for(const ch of c)h=(h*31+ch.charCodeAt(0))>>>0;return PALETTE[h%PALETTE.length]};
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+function tween(ms,fn){return new Promise(res=>{const t0=performance.now();function f(now){const t=Math.min(1,(now-t0)/ms);fn(t);t<1?requestAnimationFrame(f):res()}requestAnimationFrame(f)})}
+function fit(){const k=Math.min(innerWidth/1920,innerHeight/1080),st=$("#stage");st.style.transform=`scale(${k})`;st.style.left=(innerWidth-1920*k)/2+"px";st.style.top=(innerHeight-1080*k)/2+"px"}
+addEventListener("resize",fit);fit();
+
+/* ================= wagon wheel: angle 0 = square leg (right), pi/2 = straight (up), pi = point (left) */
+const CX=400,CY=440,ROPE=360,drawn=new Set();
+let LEFT={};const lefty=n=>{n=String(n||"");const last=n.split(" ").pop().toLowerCase();return Object.keys(LEFT).some(k=>k===n||k.split(" ").pop().toLowerCase()===last)};
+function shotLine(s,fresh,last){
+  if(s.angle==null)return "";
+  if(lefty(s.bat))s={...s,angle:Math.PI-s.angle};  // a left-hander's cover drive goes to the other side
+  const r=s.runs>=6?392:s.runs===4?ROPE:Math.min(330,(s.deep?250:150)+(s.runs-1)*30);
+  const x=CX+r*Math.cos(s.angle),y=CY-r*Math.sin(s.angle);
+  const c=s.runs>=6?"#a855f7":s.runs===4?"#3b82f6":"#fff",w=s.runs>=6?20:s.runs===4?18:11;  // thick: the wheel is small on screen
+  const ln=`<line class="shot${fresh?" new":""}${s.cur||last?"":" old"}" x1="${CX}" y1="${CY}" x2="${x.toFixed(0)}" y2="${y.toFixed(0)}" stroke="${c}" stroke-width="${w}"/>`;
+  if(!last)return ln;
+  // the latest shot: yellow halo under the line and a dot where it ended
+  return `<line class="shot${fresh?" new":""}" x1="${CX}" y1="${CY}" x2="${x.toFixed(0)}" y2="${y.toFixed(0)}" stroke="#fde047" stroke-width="${w+16}" opacity=".85"/>${ln}<circle class="lastdot" cx="${x.toFixed(0)}" cy="${y.toFixed(0)}" r="22" fill="${c}" stroke="#fde047" stroke-width="8"/>`}
+function glow(colr){const w=$("#fieldc");w.style.setProperty("--hc",colr);w.classList.add("hit");setTimeout(()=>w.classList.remove("hit"),1400)}
+let wheelReady=false;
+// "c Janith Liyanage b Garuka Sanketh" -> "c Liyanage b Sanketh"
+const surnames=h=>String(h||"").replace(/\b(c|b|st|lbw b|run out)\s+(\(?)(?:[A-Z][\w'.-]*\s+)*([A-Z][\w'.-]*)/g,(m,k,p,last)=>`${k} ${p}${last}`);
+function renderWheel(st){
+  if(!$("#shots"))return;  // the wagon wheel card was removed from the layout
+  LEFT=(st.field&&st.field.hands)||{};
+  const now=new Set((st.batsmen||[]).map(p=>p.name));
+  const list=(st.shots||[]).map(s=>({...s,cur:now.has(s.bat)}));
+  const withDir=list.filter(s=>s.angle!=null),lastS=withDir[withDir.length-1];
+  // latest shot drawn last so it sits on top
+  $("#shots").innerHTML=[...list.filter(s=>s!==lastS),...(lastS?[lastS]:[])].map(s=>{const k=s.ball+"|"+s.bat,fresh=wheelReady&&!drawn.has(k);drawn.add(k);return shotLine(s,fresh,s===lastS)}).join("");
+  wheelReady=true;
+  const n=withDir.length;
+  $("#wsub").textContent=lastS?`Last: ${String(lastS.bat).split(" ").pop()} ${lastS.runs} · ${n} shots`:"Shots appear as they are played";
+}
+
+/* ================= scoreboard */
+let S=null,lastRuns=null;
+// long names the way TV scorecards print them: "Mitchell Marsh" -> "M Marsh"
+const short=(n,max=12)=>{n=String(n||"");if(n.length<=max)return n;const w=n.split(" ");return w.length>1?w[0][0]+" "+w.slice(1).join(" "):n};
+// overs the way they're said: 19.6 -> "20 overs", 43.3 -> "43.3 overs"
+const oversTxt=o=>{const [a,b]=String(o??"").split(".");const n=b==="6"?(+a+1):b&&b!=="0"?`${a}.${b}`:a;return n===""?"":`${n} over${n==1?"":"s"}`};
+// result screen: winner banner (CHAMPIONS in a final), the result in full words, both innings, confetti
+function resultLine(s){return String(s||"").replace(/\bwkts?\b/gi,m=>/s$/i.test(m)?"wickets":"wicket").replace(/\b1 wickets\b/,"1 wicket").replace(/\bwon by 1 runs\b/i,"won by 1 run")}
+let resShown=false;
+function renderResult(st){
+  const status=resultLine(st.status),teams=st.teams||{},codes=Object.keys(teams);
+  const m=/^(.+?)\s+won\b/i.exec(status),win=m?codes.find(c=>teams[c].toLowerCase()===m[1].toLowerCase().trim()||c.toLowerCase()===m[1].toLowerCase().trim()):null;
+  const desc=String(st.desc||""),final=/\bfinal\b/i.test(desc)&&!/semi|quarter|qualifier|eliminator/i.test(desc);
+  const ser=String(st.series||"").replace(/^(ACC|ICC)\s+/i,"").replace(/\bMen's\s+/i,"").replace(/\s+20\d\d\b/,"").trim();
+  $("#rtag").textContent=[desc,ser].filter(Boolean).join(" · ")||"Result";
+  const [wc,wa]=win?col(win):["#1e3a8a","#facc15"];$("#res").style.setProperty("--wc",wc);$("#res").style.setProperty("--wa",wa==="#ffffff"||wa==="#fff"?"#facc15":wa);
+  $("#rwin").innerHTML=win?`${badgeBig(win)}<div><div class="rch">${final?"CHAMPIONS":"WINNERS"}</div><div class="rteam">${esc(teams[win])}</div></div>`
+    :/tied/i.test(status)?`${codes.map(badgeBig).join("")}<div class="rch">MATCH TIED</div>`:"";
+  $("#resstatus").textContent=status;
+  $("#resinn").innerHTML=(st.innings||[]).map(i=>`<div class="c${i.team===win?" w":""}"><div class="t">${esc(teams[i.team]||i.team)}</div><div class="s">${i.runs}${i.wickets<10?"/"+i.wickets:""}</div><div class="o">${esc(oversTxt(i.overs))}</div></div>`).join("");
+  if(st.mode==="result"&&!resShown){resShown=true;confetti(win?[wc,wa,"#ffffff","#facc15"]:["#facc15","#ffffff","#60a5fa"])}
+  if(st.mode!=="result")resShown=false;
+}
+function confetti(cols){const c=$("#confetti"),g=c.getContext("2d"),W=c.width=1920,H=c.height=1080,P=[];
+  for(let i=0;i<260;i++)P.push({x:Math.random()*W,y:-Math.random()*H,vx:(Math.random()-.5)*3,vy:2+Math.random()*4,r:Math.random()*6.3,vr:(Math.random()-.5)*.25,w:8+Math.random()*10,h:5+Math.random()*7,c:cols[i%cols.length]});
+  const t0=performance.now();(function f(now){const k=(now-t0)/1000;g.clearRect(0,0,W,H);
+    for(const p of P){p.x+=p.vx+Math.sin(k*2+p.r)*.8;p.y+=p.vy;p.r+=p.vr;if(p.y>H+20&&k<10){p.y=-20;p.x=Math.random()*W}
+      g.save();g.translate(p.x,p.y);g.rotate(p.r);g.fillStyle=p.c;g.globalAlpha=k<12?1:Math.max(0,1-(k-12)/3);g.fillRect(-p.w/2,-p.h/2,p.w,p.h*Math.abs(Math.cos(p.r*2)));g.restore()}
+    if(k<15)requestAnimationFrame(f);else g.clearRect(0,0,W,H)})(t0)}
+function inns(st){return (st.innings||[]).map(i=>`<div>${esc(i.team)} ${i.runs}${i.wickets<10?"/"+i.wickets:""} <span>(${esc(oversTxt(i.overs))})</span></div>`).join("")}
+function badgeBig(code){const [c,a]=col(code);return `<div class="bd" style="background:${c};border:8px solid ${a}">${esc(code)}</div>`}
+function applyLayout(st){   // Current | dark (R1) | light (R2), picked in VideoLab; a ?layout= link overrides it
+  if(/[?&]layout=/.test(location.search)||!st)return;const w=(st.layout||"").split(/\s+/),h=document.documentElement.classList,lf=w.includes("dark")||w.includes("light");
+  h.toggle("lf",lf);h.toggle("pd",lf&&!w.includes("light"));h.toggle("pl",lf&&w.includes("light"));h.toggle("fn",lf&&w.includes("night"));h.toggle("fw",lf&&w.includes("wide"))}
+function render(st){
+  applyLayout(st);
+  S=st;document.body.className="m-"+(st.mode||"live")+(new URLSearchParams(location.search).has("subs")?" subs":"");
+  crowdBase=st.mode==="live"?.45:.3;if(!crowd.paused&&!busy)crowdTo(crowdBase,1500);startCrowd();
+  $("#title").textContent=st.title||"";$("#series").textContent=[st.desc,st.venue].filter(Boolean).join(" · ");
+  $("#demo").style.display=st.demo?"":"none";
+  $("#status").textContent=st.message||st.status||"";
+  const codes=Object.keys(st.teams||{});
+  $("#soonvs").innerHTML=codes.length===2?badgeBig(codes[0])+'<div class="v">VS</div>'+badgeBig(codes[1]):"";
+  $("#soontitle").textContent=st.title||"";$("#soonstatus").textContent=st.message||st.status||"";
+  $("#brkstatus").textContent=st.status||"Break";$("#brkmsg").textContent=st.message||"";$("#brkinn").innerHTML=inns(st);
+  renderResult(st);
+  if(!st.score)return;
+  const [c,a]=col(st.batting);$("#stage").style.setProperty("--tc",c);$("#stage").style.setProperty("--ta",a);
+  $("#badge").textContent=st.batting||"";$("#teamname").textContent=st.battingName||st.batting||"";
+  // header strip: both teams with their colours, then the match stage
+  $("#vs").innerHTML=codes.length===2?codes.map(k=>{const [tc,ta]=col(k);return `<span class="tm"><i class="dot" style="background:${tc};border-color:${ta}"></i>${esc(st.teams[k]||k)}</span>`}).join('<span class="v">VS</span>'):esc(st.title||"");
+  // the match stage with its series, so "Final" doesn't read as "match finished"
+  const ser=String(st.series||"").replace(/^(ACC|ICC)\s+/i,"").replace(/\bMen's\s+/i,"").replace(/\s+20\d\d\b/,"").trim();
+  $("#stage2").textContent=[ser,st.desc].filter(Boolean).join(" · ");
+  // a break: the field view's header says so in big yellow, while the scorecards take turns
+  const brk=st.mode==="break",bstat=String(st.status||"");
+  document.documentElement.classList.toggle("brkmode",brk);
+  if(brk){const wd=/break|stumps|lunch|tea|drinks|rain|delay/i.test(bstat)?bstat:"Innings Break",i1=(st.innings||[])[0];
+    $("#brkmid .w").innerHTML=esc(wd.toUpperCase()).replace(/\s+/,"<br>");
+    const inn=/innings/i.test(wd)&&i1&&i1.runs!=null&&(st.innings||[]).length<2;
+    $("#brkmid .n").textContent=inn?`${i1.team||""} ${i1.runs}/${i1.wickets??i1.wkts??""} · TARGET ${i1.runs+1}`.trim():"";$("#brkmid .n").style.display=inn?"":"none"}
+  const sc=$("#sc");sc.textContent=`${st.score.runs}/${st.score.wickets}`;
+  if(lastRuns!==null&&st.score.runs!==lastRuns){sc.classList.remove("bump");void sc.offsetWidth;sc.classList.add("bump")}
+  lastRuns=st.score.runs;
+  const ovp=String(st.score.overs||"0").split("."),balls=(+ovp[0]||0)*6+(+ovp[1]||0);
+  const crrV=st.crr&&st.crr!=="unknown"?Number(st.crr).toFixed(2):balls?(st.score.runs*6/balls).toFixed(2):null;
+  $("#ovs").innerHTML=`<div>${esc(String(st.score.overs).replace(/\.0$/,""))}<small>overs</small></div>${crrV?`<div>${crrV}<small>run rate</small></div>`:""}`;
+  // chase card, or run rate in the first innings
+  const ch=$("#chase"),m=(st.status||"").match(/(\d+)\s+balls?/),other=(st.innings||[]).filter(i=>i.team!==st.batting);
+  const match=[st.title,st.desc].filter(Boolean).join(", ");
+  // the feed drops target/need once the match is over: work the target out from the first innings
+  // a limited-overs chase: the target is the first innings + 1. The feed's own target (score + runs needed) is wrong for a
+  // few seconds at the innings change (the new "need 155" arrives before the score resets: 154 + 155 = 309), so it's only
+  // trusted when the chasing side is really batting and it adds up (a rain-revised target)
+  const i1=(st.innings||[])[0],lim=st.format!=="TEST"&&i1&&i1.runs!=null;
+  const feedOk=st.target&&i1&&st.batting!==i1.team&&st.need!=null&&st.score.runs+st.need===st.target;
+  const tgt=lim?(feedOk?st.target:i1.runs+1):st.target;
+  const target=tgt||(st.format!=="TEST"&&other.length&&(st.innings||[]).length>=2?other[0].runs+1:null);
+  const done=/\b(won|tied|no result|abandoned|drawn)\b/i.test(st.status||"");
+  const blk=(k,v)=>`<div class="blk"><span>${k}</span><b class="num">${esc(v)}</b></div>`;
+  if(done&&target){
+    ch.innerHTML=`<div class="txt"><div class="big res">${esc(st.status)}</div></div>${blk("TARGET",target)}`;fitRes()}
+  else if(st.need&&tgt){
+    // balls left: from the status text, else from the format (T20 120, ODI 300, The Hundred 100)
+    const tot={T20:120,ODI:300,T10:60,HUNDRED:100}[String(st.format||"").toUpperCase()];
+    const left=m?+m[1]:tot&&balls<tot?tot-balls:null;
+    const rrr=st.rrr&&st.rrr!=="unknown"?Number(st.rrr):left?st.need*6/left:null;
+    const ovLeft=left?`${Math.floor(left/6)}${left%6?"."+left%6:""} over${left===6?"":"s"} left`:"";
+    ch.innerHTML=`<div class="txt"><div class="big"><b>${st.need}</b> needed${left?` from <b>${left}</b> ball${left===1?"":"s"}`:""}</div>
+      <div class="sub">${[ovLeft,rrr?`Required rate ${rrr.toFixed(2)}`:""].filter(Boolean).join(" · ")}</div></div>${blk("TARGET",tgt)}`}
+  else{
+    const proj=crrV&&Number(crrV)>0&&st.format==="T20"&&!done?Math.round(Number(crrV)*20):null;
+    const sub=other.map(i=>`${st.teams&&st.teams[i.team]||i.team} ${i.runs}/${i.wickets}`).join(" · ");
+    const head=done||!proj?(st.status||""):"";
+    ch.innerHTML=(head||sub?`<div class="txt">${head?`<div class="big res">${esc(head)}</div>`:""}${sub?`<div class="sub">${esc(sub)}</div>`:""}</div>`:"")+(proj?blk("PROJECTED",proj):"");fitRes()}
+  // batters, partnership, bowler, last wicket
+  const cnt=v=>/^\d+$/.test(String(v??""))?v:null;  // "unknown" from the feed: leave it out
+  // batters as a small scorecard: labels once, one clean row each
+  const bs=(st.batsmen||[]).slice(0,2);
+  $("#bats").innerHTML=bs.length?["","R","B","4s","6s","SR"].map(h=>`<span class="h">${h}</span>`).join("")+bs.map(p=>{
+    const b=+p.balls||0,sr=b?(p.score*100/b).toFixed(1):"–";
+    // "Virat Kohli" -> "V. Kohli" (keeps surname prefixes: "Dhananjaya de Silva" -> "D. de Silva")
+    const nm=String(p.name||"").trim().split(/\s+/),si=nm.length>1?nm.findIndex((w,i)=>i>0&&(i===nm.length-1||/^(de|van|der|du|da|al|el|ul)$/i.test(w))):0;
+    const sn=nm.length>1?`${nm[0][0]}. ${nm.slice(si).join(" ")}`:nm[0];
+    return `<span class="n${p.is_striker?" on":""}" title="${esc(p.name)}"><b>${esc(sn)}</b></span><span class="r">${esc(p.score)}</span>`
+      +`<span class="c">${esc(p.balls)}</span><span class="c">${cnt(p.fours)??"–"}</span><span class="c">${cnt(p.sixes)??"–"}</span><span class="c">${sr}</span>`}).join(""):"";
+  $("#part").innerHTML=st.partnership&&st.partnership.balls?`${st.partnership.runs} <small>from ${st.partnership.balls} ball${st.partnership.balls==1?"":"s"}</small>`:'<small>—</small>';
+  const b=(st.bowlers||[])[0],b2=(st.bowlers||[])[1];
+  const eco=p=>{if(p.eco&&p.eco!=="unknown")return p.eco;const [w,x]=String(p.overs||"0").split(".");const n=(+w||0)*6+(+x||0);return n?(p.runs*6/n).toFixed(2):null};
+  $("#bowl .nm").textContent=b?short(b.name,15):"";$("#bowl .f").innerHTML=b?`${esc(b.wicket)}-${esc(b.runs)} <small>${esc(oversTxt(b.overs))}</small>`:"";
+  $("#bowl .ec").textContent=b?[eco(b)&&`Economy ${eco(b)}`,cnt(b.maidens)>0&&`${b.maidens} maiden${b.maidens==1?"":"s"}`].filter(Boolean).join(" · "):"";
+  $("#bowl .oth").innerHTML=b2?`<span>Other end <b>${esc(short(b2.name,15))}</b></span><span>${esc(b2.wicket)}-${esc(b2.runs)} · ${esc(oversTxt(b2.overs))}</span>`:"";
+  $("#bowl .oth").style.display=b2?"":"none";
+  const lw=st.lastWicket;$("#lastw").textContent=!lw?"":lw.score?`Last wicket: ${lw.name} ${lw.runs} (${lw.balls}) · ${surnames(lw.how)} · ${lw.score}`
+    :`Last wicket: ${lw.name}${lw.how?" · "+lw.how.replace(/^caught by /i,"c ").replace(/^bowled$/i,"b "+(lw.bowler||"")).replace(/^lbw$/i,"lbw"):""}`;
+  // this over: balls so far + dashed slots for the rest
+  // every update redraws the over from the latest data (scorers often correct a ball seconds later);
+  // only a ball that wasn't there before pops in
+  // between overs (x.0) the card shows the over that just ended instead of six empty circles
+  const lo=!(st.thisOver||[]).length&&st.lastOver&&st.lastOver.balls?.length?st.lastOver:null;
+  $("#overlbl").textContent=lo?`Over ${lo.over} · done`:"This over";
+  $("#overcard").classList.toggle("done",!!lo);
+  // header strip: OVER BREAK between overs, the series and stage otherwise
+  if(lo)$("#brktag").textContent=`Over break · end of over ${lo.over}`;
+  const ov=$("#over"),cur=lo?lo.balls:(st.thisOver||[]),ovKey=lo?"last"+lo.over:String((st.overs||[]).slice(-1)[0]?.over??"");
+  ov.classList.toggle("done",!!lo);
+  ov.classList.toggle("many",cur.length+Math.max(0,6-cur.filter(d=>/^(\d|W)$/.test(d)).length)>6);
+  const prev=ov.dataset.key===ovKey?[...ov.querySelectorAll(".ball:not(.empty)")].map(x=>x.dataset.d):[];
+  ov.dataset.key=ovKey;ov.innerHTML="";
+  cur.forEach((d,i)=>{const el=document.createElement("div");
+    el.className="ball "+(prev[i]===d?"":"pop ")+(d==="W"?"W":d==="4"?"b4":d==="6"?"b6":/^\d$/.test(d)?"":"x");
+    el.dataset.d=d;el.textContent=d==="0"?"•":d;ov.appendChild(el)});
+  const legal=cur.filter(d=>/^(\d|W)$/.test(d)).length;
+  for(let i=legal;i<6;i++){const el=document.createElement("div");el.className="ball empty";ov.appendChild(el)}
+  const ovr=(st.overs||[]).slice(-1)[0];
+  // the bowler at the other end usually bowls the next over
+  const nxt=lo&&(st.bowlers||[])[1]?short(st.bowlers[1].name,18):"";
+  $("#overruns").textContent=lo?[lo.runs!=null?`${lo.runs} run${lo.runs===1?"":"s"}`:"",nxt&&`next: ${nxt}`].filter(Boolean).join(" · ")
+    :cur.length&&ovr?`${ovr.runs} run${ovr.runs===1?"":"s"} so far`:"";
+  // runs per over
+  const per=(st.overs||[]).slice(-20),mx=Math.max(12,...per.map(o=>o.runs));
+  $("#bars").innerHTML=per.length?per.map((o,i)=>`<div class="bar${i===per.length-1&&cur.length&&!lo?" cur":""}"><b>${o.runs}${o.wickets?`<em>${o.wickets}W</em>`:""}</b><i class="${o.wickets?"w":""}" style="height:${Math.max(3,o.runs/mx*72)}%"></i><span>${o.over}</span></div>`).join(""):'<div class="note">Builds up over by over</div>';
+  renderWheel(st);
+  overRecap(st);
+  if(window.fieldView){fieldView.colours(st.batting,codes.find(c=>c!==st.batting)||"",col);fieldView.state(st);if(st.field)fieldView.field(st.field)}
+}
+
+
+/* ================= between overs / timeout: every run of the over, drawn on the field itself */
+let rcOver=null,rcTO=false,rcT=null,rcOn=false;
+function rcChip(v){v=String(v);const c=/W/.test(v)&&!/Wd/.test(v)?"w":/^6/.test(v)?"s":/^4/.test(v)?"f":/^0$/.test(v)?"d":"";return `<i class="${c}">${v==="0"?"•":esc(v)}</i>`}
+function rcShots(st,from,to){return (st.shots||[]).filter(s=>s.angle!=null&&Math.floor(+s.ball+1e-6)>=from&&Math.floor(+s.ball+1e-6)<to).map(s=>({...s,angle:lefty(s.bat)?Math.PI-s.angle:s.angle}))}
+let bwT=null,rcPlayed=null,rcSeq=0;
+// over / spell / timeout wagon wheels: hold 5s once drawn, then the field clears; the scorecard stays (2026-12-02)
+function rcHold(p){const my=++rcSeq;Promise.resolve(p).then(()=>setTimeout(()=>{if(my!==rcSeq||!rcOn||!window.fieldView)return;
+  if(fieldView.recapClear)fieldView.recapClear();if(fieldView.caption)fieldView.caption("");$("#fcap").innerHTML=""},5000))}
+function rcOff(){rcSeq++;scOff();clearTimeout(rcT);clearTimeout(bwT);rcTO=false;if(rcOn&&window.fieldView&&fieldView.recapClear){fieldView.recapClear();if(window.fieldView.caption)fieldView.caption("")}rcOn=false}
+function overRecap(st){
+  if(resCards)return;  // the final scorecard is up
+  scFresh();
+  if(st.mode==="result"){if(rcOn)rcOff();brkStop();return}  // result: the full scorecard already played; the winners page stays
+  if(st.mode==="break"){if(rcOn)rcOff();brkCycle();return}  // break/result: screen and scorecards take turns
+  brkStop();
+  if(st.mode!=="live"){rcOff();return}
+  if((st.thisOver||[]).length)return;  // a ball is on: the next ball event clears any recap
+  const lo=st.lastOver;if(!lo||!lo.over||lo.over===rcOver||rcTO)return;
+  const first=rcOver===null;rcOver=lo.over;
+  clearTimeout(rcT);const go=()=>{if(!S||(S.thisOver||[]).length||!window.fieldView||!fieldView.recap||rcOn)return;if(busy){rcT=setTimeout(go,1500);return}rcOn=true;rcPlayed=lo.over;scShow();if(fieldView.ropeFlash)fieldView.ropeFlash(col(S.batting)[0]);
+    if(spellRecap(S,lo))return;  // a bowler who just finished their overs with wickets: their spell instead
+    $("#fcap").innerHTML=`OVER ${lo.over} · EVERY RUN · ${lo.runs} RUN${lo.runs==1?"":"S"}<span class="rc sync">${(lo.balls||[]).map(rcChip).join("")}</span>`;
+    // each chip lights up as its shot draws: scoring balls map to shots in order, the balls before them light too
+    const chips=[...document.querySelectorAll("#fcap .rc i")],score=chips.map((c,i)=>/^[1-6]$/.test(c.textContent)?i:-1).filter(i=>i>=0);
+    const shots=rcShots(S,lo.over-1,lo.over);
+    rcHold(fieldView.recap(shots,{onShot:k=>{const upto=k>=shots.length?chips.length-1:(score[k]??chips.length-1);chips.forEach((c,i)=>{c.classList.toggle("lit",i<=upto);c.classList.toggle("now",i===upto&&k<shots.length)})}}))};rcT=setTimeout(go,first?300:3500)}
+/* a batter's whole innings on the field: when they get out, and at 50 / 100 */
+const sur=n=>String(n||"").trim().split(/\s+/).pop().toLowerCase();
+function batterRecap(name,what,ev){if(!S||S.mode!=="live"||!window.fieldView||!fieldView.recap||!name)return;
+  const mine=(S.shots||[]).filter(s=>s.angle!=null&&sur(s.bat)===sur(name)).map(s=>({...s,angle:lefty(s.bat)?Math.PI-s.angle:s.angle}));
+  let sc="";if(ev&&ev.runs!=null)sc=`${ev.runs}${ev.balls?` (${ev.balls})`:""}`;
+  else{const lw=S.lastWicket||{},p=(S.batsmen||[]).find(b=>sur(b.name)===sur(name));sc=sur(lw.name)===sur(name)&&lw.runs!=null?`${lw.runs} (${lw.balls})`:p?`${p.runs??p.score} (${p.balls})`:""}
+  const f4=mine.filter(s=>s.runs===4).length,s6=mine.filter(s=>s.runs>=6).length;
+  clearTimeout(rcT);rcOn=true;
+  $("#fcap").innerHTML=`${what} · ${esc(String(name).split(" ").pop().toUpperCase())} ${esc(sc)} · EVERY RUN<span class="rc"><i class="f">4s ${f4}</i><i class="s">6s ${s6}</i></span>`;
+  // hold 5s once drawn, then clear (it used to stay till the next ball, ~1 min over a break); an over that ended meanwhile gets its recap
+  clearTimeout(bwT);Promise.resolve(fieldView.recap(mine,{quick:true,labels:false})).then(()=>{clearTimeout(bwT);bwT=setTimeout(()=>{if(!rcOn||rcTO)return;rcOff();
+    const lo=S&&S.lastOver;if(S&&S.mode==="live"&&lo&&lo.over!==rcPlayed&&!(S.thisOver||[]).length){rcOver=null;overRecap(S)}},5000)})}
+
+/* a bowler's spell on the field: at the end of their last over, if they took a wicket (2026-12-02) */
+function spellRecap(st,lo){if(!lo.bowler||!window.fieldView||!fieldView.recapSpell)return false;
+  const b=(st.bowlers||[]).find(p=>sur(p.name)===sur(lo.bowler));if(!b)return false;
+  const max=/ODI|50/i.test(st.format||"")?10:/T10/i.test(st.format||"")?2:4;
+  if(parseFloat(b.overs)<max||!(+b.wicket>=1))return false;
+  const me=x=>sur(x.bowl)===sur(lo.bowler),fl=x=>x.angle==null?null:lefty(x.bat)?Math.PI-x.angle:x.angle,cur=x=>Math.floor(+x.ball+1e-6)===lo.over-1;
+  const balls=[...(st.shots||[]).filter(x=>me(x)&&x.angle!=null).map(x=>({...x,angle:fl(x),dim:!cur(x)})),
+    ...(st.wkts||[]).filter(x=>me(x)&&x.how!=="run out").map(x=>({bat:x.bat,runs:0,angle:fl(x),deep:x.deep,ball:x.ball,wicket:{how:x.how,fielder:x.fielder}}))].sort((p,q)=>+p.ball-+q.ball);
+  const T=`SPELL · ${esc(String(lo.bowler).split(" ").pop().toUpperCase())} ${esc(`${b.overs}-${b.maidens}-${b.runs}-${b.wicket}`)} · THIS OVER<span class="rc">${(lo.balls||[]).map(rcChip).join("")}</span>`;  // bowler wagon wheel: earlier overs faint, this over bright
+  $("#fcap").innerHTML=T;
+  rcHold(fieldView.recapSpell(balls,{onWicket:(i,w)=>{const how=w.wicket.how==="caught"?`c ${String(w.wicket.fielder||"").toUpperCase()}`:String(w.wicket.how||"OUT").toUpperCase();
+      $("#fcap").innerHTML=`WICKET ${i+1} · ${esc(String(w.bat||"").split(" ").pop().toUpperCase())} ${esc(how)}`},
+    onEnd:()=>{if(rcOn)$("#fcap").innerHTML=T}}));
+  return true}
+/* a catch: the field shows where it was taken and who took it (2026-12-02) */
+function catchOf(e){const t=`${e.ball.details||""} ${e.ball.commentary||""}`;if(/\brun out\b/i.test(t))return null;
+  let m=t.match(/\bc\s*(?:&|and)\s*b\b/);if(m)return String(e.ball.bowler||"").split(" ").pop();
+  m=t.match(/\bc\s+†?([A-Z][\w'-]*(?:\s+[A-Z][\w'-]*)*?)\s+b\s/)||t.match(/caught by ([A-Z][\w'-]*(?:\s+[A-Z][\w'-]*)*)/);return m?m[1].split(/\s+/).pop():null}
+async function catchMoment(e){if(!S||S.mode!=="live"||!window.fieldView||!fieldView.catchMoment||!e.dir||e.dir.angle==null)return;
+  const f=catchOf(e);if(!f)return;
+  clearTimeout(rcT);rcOn=true;
+  $("#fcap").innerHTML=`CAUGHT · ${esc(f.toUpperCase())} · OFF ${esc(String(e.ball.bowler||"").split(" ").pop().toUpperCase())}`;
+  await fieldView.catchMoment({fielder:f,angle:lefty(e.ball.batsman)?Math.PI-e.dir.angle:e.dir.angle,deep:!!e.dir.deep});await sleep(1200)}
+
+/* scorecards between overs / breaks: batting, then bowling, every 8 s, until the next ball (2026-12-02) */
+let scT=null,scI=0;
+function scAnim(){const R=$("#scrows"),cols=(R.style.gridTemplateColumns||"").trim().split(/\s+(?![^(]*\))/).length||6,cells=[...R.children],bat=scI===0;
+  const key=bat?1:4;  // R for batting, W for bowling
+  cells.forEach((d,k)=>{const row=Math.floor(k/cols),c=k%cols;d.style.setProperty("--i",row);d.classList.add("rw");if(c===key)d.classList.add("key")});
+  R.querySelectorAll(".big").forEach(d=>{const n=parseInt(d.textContent,10);if(!(n>0))return;const t0=performance.now()+(+getComputedStyle(d).getPropertyValue("--i")||0)*55+120,dur=700;
+    d.textContent="0";const f=now=>{const t=Math.min(1,Math.max(0,(now-t0)/dur));d.textContent=String(Math.round(n*(1-Math.pow(1-t,3))));if(t<1)requestAnimationFrame(f)};requestAnimationFrame(f)})}
+function scShow(){const c=S&&S.card;if(!c||!((c.bat||[]).length||(c.bowl||[]).length))return;
+  const on=$("#sccard").classList.contains("on");$("#sccard").classList.add("on");if(on)return;
+  scI=0;scDraw();clearInterval(scT);let n=0;scT=setInterval(()=>{scI^=1;scDraw();if(++n>=2){clearInterval(scT);scT=-1}},8000)}  // batting → bowling → batting, then it stays
+function scOff(){clearInterval(scT);scT=null;$("#sccard").classList.remove("on")}
+let scSig="";
+function scDraw(){scSig=JSON.stringify((S&&S.card)||"");scDraw0();scAnim()}
+// a fresher card arrived while the scorecard is up (fetched at over end): redraw the current side now, not at the next switch
+function scFresh(){if(!scCyc&&scT&&S&&S.card&&JSON.stringify(S.card)!==scSig)scDraw()}
+let scCyc=null,scK=0,brkT=null,brkI=null;
+function scCur(){if(scCyc){const it=scCyc[Math.floor(scK/2)%scCyc.length];return it&&{...it,side:scK%2}}
+  return S&&S.card?{c:S.card,bt:S.batting,sc:S.score,side:scI,just:S.lastOver&&S.lastOver.bowler}:null}
+function scDraw0(){const K=scCur();if(!K)return;const c=K.c,bt=K.bt,sc=K.sc,bat=K.side===0||!(c.bowl||[]).length;
+  $("#sclbl").textContent=bat?"Batting":"Bowling";$("#sccard").classList.toggle("many",bat&&(c.bat||[]).length+(c.yet||[]).length>8);
+  const tk=bat?bt:(Object.keys(S.teams||{}).find(k=>k!==bt)||""),tn=(S.teams||{})[tk]||tk;
+  $("#scsub").innerHTML=`<i style="background:${col(tk)[0]}"></i>${esc(tn)}${bat&&sc?` · ${sc.runs}/${sc.wickets} (${(([a,b])=>b==="6"?+a+1:b&&b!=="0"?a+"."+b:a)(String(sc.overs??"").split("."))})`:""}`;
+  const R0=$("#scrows");R0.style.animation="none";void R0.offsetWidth;R0.style.animation="";
+  document.querySelectorAll("#scdots i").forEach((d,i)=>d.classList.toggle("on",i===(bat?0:1)));
+  const R=$("#scrows");
+  if(bat){R.style.gridTemplateColumns="minmax(0,1fr) 44px 38px 30px 30px 50px";R.style.alignContent="";R.style.rowGap="";
+    R.innerHTML=["Batter","R","B","4s","6s","SR"].map((h,i)=>`<div class="h${i?" r":""}">${h}</div>`).join("")+
+      (()=>{const top=Math.max(0,...(c.bat||[]).map(x=>+x.r||0));return (c.bat||[]).map(b=>{const on=b.out?"":" jb";return `<div class="nm${b.out?"":" scno"}${on}"><b>${esc(b.name)}</b><small>${esc(b.how||"")}</small></div><div class="big${on}${+b.r===top&&top>0?" amb":""}">${esc(b.r)}</div>`+
+        [b.b,b.f,b.s,isNaN(+b.sr)?b.sr:Math.round(+b.sr)].map(v=>`<div class="c${on}">${esc(v)}</div>`).join("")}).join("")+
+        (c.yet||[]).map(n=>`<div class="nm scyet"><b>${esc(n)}</b><small>yet to bat</small></div>`+`<div class="c scyet"></div>`.repeat(5)).join("")})()}
+  else{const just=K.just;R.style.gridTemplateColumns="minmax(0,1fr) 42px 40px 52px 56px 66px";R.style.alignContent="start";R.style.rowGap="16px";
+    R.innerHTML=["Bowler","O","M","R","W","Econ"].map((h,i)=>`<div class="h${i?" r":""}">${h}</div>`).join("")+
+      (()=>{const best=(c.bowl||[]).slice().sort((p,q)=>(+q.w-+p.w)||(+p.r-+q.r))[0];return (c.bowl||[]).map(b=>{const jb=just&&sur(b.name)===sur(just)?" jb":"";return `<div class="nm${jb}"><b>${esc(b.name)}</b></div>`+
+        [b.o,b.m,b.r].map(v=>`<div class="c${jb}">${esc(v)}</div>`).join("")+`<div class="big${jb}${b===best&&+b.w>0?" amb":""}">${esc(b.w)}</div><div class="c${jb}">${esc(b.eco)}</div>`}).join("")})()}}
+
+function brkList(){const cs=(S.cards||[]).filter(c=>c&&((c.bat||[]).length||(c.bowl||[]).length)),inn=S.innings||[];
+  const it=c=>{const i=inn[(c.innings||1)-1]||{};return {c,bt:i.team||S.batting,sc:i.runs!=null?i:null,just:null}};
+  return S.mode==="result"?cs.map(it):cs.slice(-1).map(it)}
+function brkStop(){clearTimeout(brkT);clearInterval(brkI);brkT=brkI=null;if(scCyc){scCyc=null;scOff()}document.documentElement.classList.remove("scview")}
+function brkScreen(){clearInterval(brkI);brkI=null;scCyc=null;scOff();document.documentElement.classList.remove("scview");brkT=setTimeout(brkCards,20000)}
+function brkCards(){const L=brkList();if(!L.length){brkT=setTimeout(brkCards,20000);return}
+  scCyc=L;scK=0;document.documentElement.classList.add("scview");$("#sccard").classList.add("on");scDraw();
+  const steps=Math.max(4,L.length*2);let n=1;
+  brkI=setInterval(()=>{if(n>=steps)n=0;scK=n++;scDraw()},8000)}   // loop the cards; no flipping back to the break screen
+function brkCycle(){if(brkT||brkI)return;brkCards()}
+function timeoutRecap(){if(!S||S.mode!=="live"||!window.fieldView||!fieldView.recap)return;rcTO=true;rcOn=true;scShow();clearTimeout(rcT);
+  const n=(S.lastOver||{}).over||0,last=(S.overs||[]).slice(-3);
+  $("#fcap").innerHTML=`STRATEGIC TIMEOUT · LAST ${last.length} OVERS · ${last.reduce((t,o)=>t+o.runs,0)} RUNS`;
+  rcHold(fieldView.recap([...rcShots(S,n-3,n-1).map(s=>({...s,dim:true})),...rcShots(S,n-1,n)],{fast:true}))}
+/* ================= events: the word + the voice */
+const WORD={check:["CHECKING…","#f59e0b"],decision:["NOT OUT!","#22c55e"],four:["FOUR!","#3b82f6"],six:["SIX!","#a855f7"],wicket:["WICKET!","#ef4444"],innings:["INNINGS BREAK","#facc15"],result:["MATCH OVER","#facc15"]};
+const SFX={four:"ding",six:"whoosh",wicket:"pop",milestone:"ding",result:"ding"};
+const queue=[];let busy=false;
+const SILENT=new URLSearchParams(location.search).has("preview");if(new URLSearchParams(location.search).has("subs"))document.addEventListener("DOMContentLoaded",()=>document.body.classList.add("subs"));  // VideoLab's preview: pictures only, no sound
+// "Click to enable sound" only where a browser really blocks autoplay; OBS plays sound without a click
+const IN_OBS=!!window.obsstudio;
+function askSound(err){if(IN_OBS||SILENT)return;if(err&&err.name&&err.name!=="NotAllowedError")return;$("#sound").style.display="block"}
+const crowd=new Audio("/crowd?v=2");crowd.loop=true;crowd.volume=0;let crowdBase=.45;const CROWD_BALL=.55;  // 45% between balls, up to 55% while a ball is bowled and called
+function crowdTo(v,ms){const v0=crowd.volume;return tween(ms,t=>{crowd.volume=Math.max(0,Math.min(1,v0+(v-v0)*t))})}
+function startCrowd(){if(SILENT||!crowd.paused)return;crowd.play().then(()=>crowdTo(crowdBase,2000)).catch(err=>{askSound(err)})}
+async function roar(level,hold){startCrowd();await crowdTo(level,350);await sleep(hold);await crowdTo(crowdBase,2500)}
+function play(src,vol=1){if(SILENT)return Promise.resolve();return new Promise(res=>{const a=new Audio(src);a.volume=vol;a.onended=res;a.onerror=res;a.play().catch(err=>{askSound(err);res()})})}
+function unlock(){$("#sound").style.display="none";startCrowd();new Audio("/sfx/click.wav").play().catch(()=>{})}
+function burst(word,colr,sub,shake){const b=$("#burst");b.style.setProperty("--c",colr);const bw=b.querySelector(".w");bw.textContent=word;
+  // long words (CHECKING…, INNINGS BREAK) shrink to fit the field box (field layouts) or the screen, so they stay centred
+  bw.style.fontSize="";const room=(document.documentElement.classList.contains("lf")?$("#fieldc").clientWidth:innerWidth)-80,ww=bw.scrollWidth;
+  if(ww>room)bw.style.fontSize=Math.floor(280*room/ww)+"px";
+  const n=b.querySelector(".n");n.textContent=sub||"";n.style.display=sub?"":"none";b.className="";void b.offsetWidth;b.className="on"+(shake?" shake":"");
+  const f=$("#flash");f.style.setProperty("--c",colr);f.className="";void f.offsetWidth;f.className="on"}
+// the voice playing now, so a ball call can cut off chatter
+let voice=null;
+function playVoice(src){if(SILENT)return Promise.resolve();return new Promise(res=>{const a=new Audio(src);voice={a,res};
+  const done=()=>{if(voice&&voice.a===a)voice=null;res()};a.onended=done;a.onerror=done;a.play().catch(err=>{askSound(err);done()})})}
+function waitVoice(ms){return new Promise(res=>{const t=setTimeout(()=>{voice=null;res()},ms);voice={a:null,t,res}})}
+function cutVoice(){const v=voice;if(!v)return;voice=null;
+  if(!v.a){clearTimeout(v.t);v.res();return}
+  const a=v.a,v0=a.volume;tween(300,t=>{a.volume=Math.max(0,v0*(1-t))}).then(()=>{a.pause();v.res()})}
+let current=null;
+async function say(e){if(!e.text)return;const c=$("#comm");c.querySelector(".t").textContent=e.text;
+  c.classList.toggle("p2",e.role==="expert");c.classList.remove("idle");c.classList.add("talk");  // colour tells the two voices apart
+  if(e.audio&&!(S&&S.muted)&&!SILENT)await playVoice("/audio/"+e.audio);else await waitVoice(Math.max(2200,e.text.length*65));
+  c.classList.remove("talk");setTimeout(()=>{if(!busy&&!queue.length)c.classList.add("idle")},1500)}
+function howOut(details) {   // the kind of dismissal, from words ("Caught by X!!") or the scorecard form ("c X b Y", "st †X b Y", "lbw b Y", "b Y")
+const t = String(details || "").replace(/&dagger;|†/g, "").replace(/^\s*out\s+/i, "");
+const card = t.slice(0, 120).split(/\s\d|,|!/)[0];  // "ADS Fletcher st Perera b Ghazanfar" (stops at the score)
+if (/\brun out\b/i.test(card)) return "run out";
+if (/\bst\s+[A-Z]/.test(card)) return "stumped";
+if (/\blbw\b/i.test(card)) return "lbw";
+if (/\bhit wicket\b/i.test(card)) return "hit wicket";
+if (/\bc\s*&\s*b\b/.test(card) || /\bc\s+[A-Z]/.test(card)) return "caught";
+if (/\bb\s+[A-Z]/.test(card)) return "bowled";
+const w = t.slice(0, 40).toLowerCase();             // Cricbuzz words: "Caught by X!!", "Stumped!!", "Bowled!!"
+return /\brun out\b/.test(w) ? "run out" : /\bstumped\b/.test(w) ? "stumped" : /\blbw\b/.test(w) ? "lbw"
+  : /\bhit wicket\b/.test(w) ? "hit wicket" : /\bcaught\b/.test(w) ? "caught" : /\bbowled\b/.test(w) ? "bowled" : "";
+}
+function wicketWord(det){const h=howOut(det);
+  return {bowled:"BOWLED!",lbw:"LBW!",stumped:"STUMPED!","run out":"RUN OUT!",caught:"CAUGHT!","hit wicket":"HIT WICKET!"}[h]||"WICKET!"}
+let checkTimer=null;
+function checkOn(e){const c=$("#checkbar");c.querySelector("small").textContent=e.status||"";c.classList.add("on");
+  clearTimeout(checkTimer);checkTimer=setTimeout(checkOff,5*60*1000)}
+function checkOff(){clearTimeout(checkTimer);$("#checkbar").classList.remove("on")}
+async function next(){
+  if(busy||!queue.length)return;busy=true;const e=queue.shift();current=e;
+  // CHECKING… stays on the field until the call is made (the big word alone only flashes)
+  if(e.kind==="check")checkOn(e);
+  else if(e.ball||["decision","wicket","innings","result"].includes(e.kind))checkOff();
+  try{
+    const big=["four","six","wicket","milestone","decision","check"].includes(e.kind);
+    if(e.ball&&!big&&!SILENT&&!crowd.paused)crowdTo(CROWD_BALL,400);  // the crowd rises as the bowler runs in
+    const talking=say(e);  // the commentator starts talking as the ball is bowled
+    let act={};
+    if(e.ball&&S&&S.mode==="live"&&window.fieldView)act=await fieldView.ball(e);
+    if(e.kind==="six")glow("#a855f7");else if(e.kind==="four")glow("#3b82f6");else if(e.kind==="wicket")glow("#ef4444");
+    if(!holdRes(pendingSt))flushState();  // the board changes as the call is made, not before (the result waits for the replay)
+    let [w,c]=WORD[e.kind]||[];
+    if(e.kind==="wicket")w=act.word||wicketWord(e.ball&&e.ball.details);
+    if(e.kind==="milestone"){w=e.mark===50?"FIFTY!":e.mark===100?"HUNDRED!":e.mark+"!";c="#facc15";if(window.fieldView&&fieldView.ropeFlash)fieldView.ropeFlash("#facc15")}
+    if(w){const sub=e.kind==="milestone"?e.name:e.ball?e.ball.batsman+(e.kind==="wicket"?` · b ${e.ball.bowler}`:""):(e.status||"");burst(w,c,sub,e.kind==="wicket")}
+    if(e.kind==="four"||e.kind==="six")play("/static/bat_hit.mp3?v=2",1);
+    if(SFX[e.kind])play("/sfx/"+SFX[e.kind]+".wav",.7);
+    // the crowd stays up under the whole big call, a little below the voice
+    const hold=Math.max(1800,(e.duration||0)*1000);
+    if(e.kind==="result"){roar(1,6000);play("/static/cheer_big.mp3?v=2",1);setTimeout(()=>play("/static/cheer_big.mp3?v=2",.8),3500)}
+    else if(e.kind==="six"||e.kind==="wicket"||e.kind==="milestone"){roar(1,2200).then(()=>{});play("/static/cheer_big.mp3?v=2",1);if(hold>2200)setTimeout(()=>roar(.65,hold-2200),2600)}
+    else if(e.kind==="four"||e.kind==="decision"){roar(.8,1500);play("/static/cheer_small.mp3?v=2",.9);if(hold>1500)setTimeout(()=>roar(.5,hold-1500),1900)}
+    else if(e.kind==="check"){roar(.7,3000)}                      // a buzz while the umpires look at it
+    else if(e.ball&&+e.ball.runs>=2){roar(.6,900)}               // a little lift for twos and threes
+    await Promise.all([talking,sleep(w?2400:150)]);
+    if(e.ball&&!big&&!(e.ball&&+e.ball.runs>=2)&&!SILENT&&!crowd.paused)crowdTo(crowdBase,1500);  // back up after the call
+    // after a wicket, a six or a four, the field view replays the ball in slow motion (sixes/wickets 2026-12-01, fours added the same day)
+    if((e.kind==="wicket"||e.kind==="six"||e.kind==="four")&&e.ball&&window.fieldView&&fieldView.replay){await sleep(600);await fieldView.replay()}
+    if(e.kind==="wicket"&&e.ball){await catchMoment(e);if(e.ball.batsman)batterRecap(e.ball.batsman,"WICKET")}
+    if(e.kind==="milestone"&&e.name)batterRecap(e.name,+e.mark>=100?"HUNDRED":"FIFTY",e);
+  }catch(err){console.error(err)}
+  busy=false;current=null;if(!queue.some(q=>q.ball)&&!calling)flushState();next();
+}
+// hold score updates while a ball is waiting to be called, so the board never gives the result away early
+let pendingSt=null,stTimer=null,calling=0,callTimer=null,resTimer=null,resWait=null,resCards=false;
+// the match just ended: the winners screen waits for the last ball, its replay and every event, then the full scorecard (safety: 2 min)
+const holdRes=st=>!!(st&&st.mode==="result"&&S&&S.mode==="live");
+function flushState(){if(!pendingSt)return;
+  // match over: wait for every queued event to finish and the last recap to settle, then the full scorecard, then the winners screen
+  if(holdRes(pendingSt)){if(resCards||resWait||busy||queue.length||calling)return;
+    resWait=setTimeout(()=>{resWait=null;if(busy||queue.length||calling)return;finalCards()},9000);return}
+  const st=pendingSt;pendingSt=null;render(st)}
+function finalCards(){const st=pendingSt;if(!st||resCards)return;resCards=true;clearTimeout(resTimer);rcOff();brkStop();
+  const inn=st.innings||[],L=(st.cards||[]).filter(c=>c&&((c.bat||[]).length||(c.bowl||[]).length)).map(c=>{const i=inn[(c.innings||1)-1]||{};return {c,bt:i.team||st.batting,sc:i.runs!=null?i:null,just:null}});
+  const done=()=>{brkStop();resCards=false;const s=pendingSt;pendingSt=null;if(s)render(s)};
+  if(!L.length)return done();
+  scCyc=L;scK=0;document.documentElement.classList.add("scview");$("#sccard").classList.add("on");scDraw();
+  const steps=L.length*2;let n=1;brkI=setInterval(()=>{if(n>=steps){clearInterval(brkI);brkI=null;done();return}scK=n++;scDraw()},8000)}
+function onState(st,n){applyLayout(st);pendingSt=st;clearTimeout(stTimer);
+  // the engine says a ball call is on its way: keep the old board until it arrives (at most 20 s)
+  if(holdRes(st)&&!resTimer)resTimer=setTimeout(()=>{calling=0;finalCards()},120000);  // safety: never stuck before the winners screen
+  if(n>0&&(st.mode==="live"||holdRes(st))){calling=n;clearTimeout(callTimer);callTimer=setTimeout(()=>{calling=0;if(!busy)flushState()},20000)}
+  stTimer=setTimeout(()=>{if(!(busy||queue.some(q=>q.ball)||calling)||(st.mode!=="live"&&!holdRes(st)))flushState()},400)}
+const chatter=q=>!q.ball&&!WORD[q.kind]&&q.kind!=="milestone";
+function onEvent(d){if(!(d.ball||d.text||WORD[d.kind]))return;
+  if(d.ball)rcOff();  // the next ball: the recap fades and play goes on
+  if(!d.ball&&/\btime-?out\b/i.test((d.text||"")+" "+(d.status||"")))timeoutRecap();
+  if(d.ball){calling=Math.max(0,calling-1);if(!calling)clearTimeout(callTimer);
+    // a ball call goes first: drop chatter still waiting, and fade out chatter that's playing
+    for(let i=queue.length-1;i>=0;i--)if(chatter(queue[i]))queue.splice(i,1);
+    if(current&&chatter(current))cutVoice()}
+  queue.push(d);
+  while(queue.length>6){const i=queue.findIndex(chatter);queue.splice(i>=0?i:0,1)}next()}
+function connect(){const es=new EventSource("/api/events");
+  es.onmessage=m=>{const d=JSON.parse(m.data);if(d.type==="state")onState(d.state,d.calling||0);else if(d.type==="event")onEvent(d)};
+  es.onerror=()=>{$("#status").textContent="Reconnecting…"}}
+const H=$("#handle").textContent.trim();if(!H||H==="__HANDLE__")$("#handle").style.display="none";
+const T=new URLSearchParams(location.search).get("test");  // preview: ?test=four|six|wicket|bowled|runs|dot
+if(T){fetch("/api/state").then(r=>r.json()).then(st=>{st.mode="live";render(st);
+  const ball={batsman:"Virat Kohli",bowler:"Adam Zampa",runs:T==="four"?4:T==="six"?6:T==="runs"?2:0,details:T==="bowled"?"out Bowled!!":T==="wicket"?"out Caught by Steve Smith!!":""};
+  const dir={six:{angle:1.25,deep:true},four:{angle:2.6},wicket:{angle:1.75,deep:true},runs:{angle:0.4,deep:true}}[T];
+  setTimeout(()=>onEvent({kind:T==="bowled"?"wicket":T,ball,dir,role:T==="runs"?"expert":"lead",text:"SIX! Virat Kohli ne Zampa ki ball ko long-on ke upar se seedha stands mein bhej diya!"}),600)})}
+else if(new URLSearchParams(location.search).has("demo")){
+  // ?demo: the board stays live and the field view acts out a mix of balls on a loop (no feed, no voice)
+  fetch("/api/state").then(r=>r.json()).then(st=>{st.mode="live";render(st);
+    const bat=((st.batsmen||[]).find(b=>b.is_striker)||(st.batsmen||[])[0]||{}).name||"Batter",bowl=((st.bowlers||[])[0]||{}).name||"Bowler";
+    const B=(kind,runs,details,dir)=>({kind,dir,ball:{batsman:bat,bowler:bowl,runs,details,is_wicket:kind==="wicket"}});
+    const L=[B("four",4,"four, driven through covers",{angle:2.65,deep:true}),B("dot",0,"no run, defended to cover",{angle:2.6}),
+      B("runs",2,"2 runs, worked to deep square leg",{angle:-.1,deep:true}),B("six",6,"six, over long-on",{angle:1.22,deep:true}),
+      B("runs",1,"1 run, pushed to mid-off",{angle:1.92}),B("wicket",0,"out Caught by the fielder at deep midwicket",{angle:.5,deep:true}),
+      B("dot",0,"no run, left alone",{}),B("wicket",0,"out Bowled!!",{}),B("extra",1,"wide, down the leg side",{}),
+      B("wicket",0,"out Caught behind, edged to first slip",{pos:"slip1"})];
+    let i=0;(function nxt(){onEvent(L[i++%L.length]);setTimeout(nxt,11000)})()})}
+else{fetch("/api/state").then(r=>r.json()).then(render).catch(()=>{});connect()}
+</script>
+</body>
+</html>

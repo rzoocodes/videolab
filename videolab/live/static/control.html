@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stream Control</title>
+<style>
+:root{--bg:#0b1220;--card:#111a2e;--ink:#f1f5f9;--muted:#94a3b8;--gold:#facc15;--edge:#1f2a44}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif;padding:16px}
+main{max-width:980px;margin:0 auto;display:grid;gap:16px}
+h1{font-size:22px;margin:0}
+.card{background:var(--card);border:1px solid var(--edge);border-radius:14px;padding:16px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+button{background:#1e293b;color:var(--ink);border:1px solid var(--edge);border-radius:10px;padding:10px 16px;font-weight:700;cursor:pointer}
+button.on{background:var(--gold);color:#111;border-color:var(--gold)}
+input{flex:1;min-width:200px;background:#0b1220;color:var(--ink);border:1px solid var(--edge);border-radius:10px;padding:10px}
+iframe{width:100%;aspect-ratio:16/9;border:0;border-radius:10px;background:#000}
+.muted{color:var(--muted);font-size:14px}
+.yt{display:grid;gap:12px;margin-top:10px}.yt label{display:flex;justify-content:space-between;gap:8px;font-size:14px;color:var(--muted)}
+.yt textarea,.yt .opt{width:100%;background:#0b1220;color:var(--ink);border:1px solid var(--edge);border-radius:10px;padding:10px;font:15px/1.45 system-ui,sans-serif}
+.yt textarea{min-height:120px;resize:vertical}.yt .opt{display:flex;gap:10px;align-items:center;text-align:left;font-weight:600}
+.yt .opt span{flex:1;min-width:0;overflow-wrap:anywhere}.yt .opt small{color:var(--muted);font-weight:400}
+.yt button.copy{padding:6px 12px;font-size:13px}.warn{color:#f87171}
+</style>
+</head>
+<body>
+<main>
+  <h1>Live cricket stream: control</h1>
+  <div class="card"><iframe src="/" title="Stream preview"></iframe>
+    <p class="muted">In OBS add a <b>Browser</b> source with URL <code id="u"></code>, size 1920×1080, and tick <b>Control audio via OBS</b>. Then stream to YouTube from OBS.</p></div>
+  <div class="card"><div class="muted">Screen</div><div class="row" id="modes">
+    <button data-m="">Auto</button><button data-m="live">Scoreboard</button><button data-m="soon">Starting soon</button><button data-m="break">Break</button><button data-m="result">Result</button></div></div>
+  <div class="card"><div class="muted">Message (ticker + break screen)</div><div class="row"><input id="msg" placeholder="e.g. Rain delay, next update in 15 min"><button id="send">Show</button><button id="clear">Clear</button></div></div>
+  <div class="card"><div class="muted">YouTube title, description and tags: copy these into OBS → Manage Broadcast</div>
+    <div class="yt" id="yt"><div class="muted">Waiting for the match details…</div></div></div>
+  <div class="card"><div class="row"><button id="mute">Mute commentator</button><span class="muted" id="st"></span></div></div>
+</main>
+<script>
+document.getElementById("u").textContent=location.origin+"/";
+let state={};
+async function ctl(body){const r=await fetch("/api/control",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});state=await r.json();show()}
+function show(){try{showYT(state)}catch(e){console.error(e)}document.getElementById("mute").textContent=state.muted?"Unmute commentator":"Mute commentator";
+  document.getElementById("st").textContent=`${state.mode||""} · ${state.status||""}`}
+document.querySelectorAll("#modes button").forEach(b=>b.onclick=()=>{document.querySelectorAll("#modes button").forEach(x=>x.classList.remove("on"));b.classList.add("on");ctl({mode:b.dataset.m})});
+document.getElementById("send").onclick=()=>ctl({message:document.getElementById("msg").value});
+document.getElementById("clear").onclick=()=>{document.getElementById("msg").value="";ctl({message:""})};
+document.getElementById("mute").onclick=()=>ctl({muted:!state.muted});
+// ---- search-friendly YouTube text, made from the match details the feed already has
+function ytText(s){
+  const t=s.teams||{},sh=Object.keys(t),full=sh.map(k=>t[k]);
+  let a,b,A,B;
+  if(sh.length>=2){[a,b]=sh;[A,B]=full}
+  else{const m=String(s.title||"").split(/\s+vs\.?\s+/i);if(m.length<2)return null;[A,B]=m;a=A;b=B}
+  const year=(String(s.series||"").match(/20\d\d(-\d\d)?/)||[new Date().getFullYear()])[0];
+  const nice=(c,f)=>/ A$/.test(f||"")&&/A$/.test(c)?c.slice(0,-1)+" A":c;      // "PAKA" -> "PAK A" for A teams
+  a=nice(a,A);b=nice(b,B);if(`${A} vs ${B}`.length<=28){a=A;b=B}              // short full names read best
+  const series=String(s.series||"").replace(/,?\s*20\d\d(-\d\d)?/,"").trim();
+  const desc=String(s.desc||"").replace(/^\s*\d+(st|nd|rd|th)\s+Match\s*/i,m=>m.trim()).trim();   // "Final", "15th Match"
+  const fmt=String(s.format||"").toUpperCase(),fmtW=/T20/.test(fmt)?"T20":/ODI/.test(fmt)?"ODI":/TEST/.test(fmt)?"Test":"";
+  const big=/final|semi|qualifier|eliminator/i.test(desc);
+  const vs=`${A} vs ${B}`,vsS=`${a} vs ${b}`,ev=[series,big?desc:""].filter(Boolean).join(" ");
+  const fit=x=>x.length<=100;
+  const opts=[
+    `${vsS} Live | ${ev||desc||fmtW+" Match"} ${year} | Hindi Commentary`,
+    `${vs} Live Score & Hindi Commentary | ${ev||desc}`,
+    `LIVE: ${vsS}${big?" "+desc:""} | ${series||fmtW} | Live Cricket Score, Hindi Commentary`,
+    `${vsS} Live Match Today | ${desc||fmtW} | ${series} ${year}`
+  ].map(x=>x.replace(/\s+\|\s+\|/g," |").replace(/\|\s*$/,"").replace(/\s{2,}/g," ").trim()).filter((x,i,l)=>l.indexOf(x)===i);
+  const ok=opts.filter(fit);if(ok.length)opts.splice(0,opts.length,...ok);   // YouTube cuts titles at 100 characters
+  const tagify=x=>"#"+String(x).replace(/[^A-Za-z0-9]/g,"");
+  const hashes=[tagify(`${sh[0]||a}v${sh[1]||b}`),series?tagify(series.split(/\s+/).slice(0,4).join("")):"","#LiveCricket","#HindiCommentary",fmtW?tagify(fmtW+"Cricket"):"#Cricket"].filter(Boolean);
+  const description=[
+    `${vs} LIVE${desc?" – "+desc:""}${series?", "+series+" "+year:""}.`,
+    s.venue?`Venue: ${s.venue}.`:"",
+    "",
+    "Watch ball-by-ball with:",
+    "• Live score, batters, bowlers and run rate",
+    "• Hinglish commentary from our AI commentators, Prabhat and Swara",
+    "• Field view of every shot, wickets, fours and sixes",
+    "",
+    "This stream shows live scores and commentary only, not match video.",
+    "Like 👍, subscribe 🔔 and tell us in the chat who will win!",
+    "",
+    hashes.join(" ")
+  ].filter((x,i,l)=>x!==""||l[i-1]!=="").join("\n");
+  const tags=[...new Set([`${A} vs ${B}`,`${a} vs ${b}`,`${A} vs ${B} live`,`${a} vs ${b} live`,series,`${series} ${year}`,big&&desc?`${series} ${desc}`:"",
+    `${A} vs ${B} live score`,`${A} vs ${B} hindi commentary`,"live cricket","live cricket score","cricket live today","hindi commentary",
+    fmtW?`${fmtW} live`:"",A,B].filter(Boolean).map(x=>x.trim()))];
+  let tagStr="";for(const x of tags){if((tagStr+", "+x).length>480)break;tagStr+=(tagStr?", ":"")+x}
+  return{opts,fit,description,tagStr};
+}
+let ytKey="";
+function showYT(s){
+  const y=ytText(s),box=document.getElementById("yt"),key=JSON.stringify([s.teams,s.series,s.desc,s.title]);
+  if(!y){box.innerHTML='<div class="muted">No match loaded yet. Start the stream with a Cricbuzz link and this fills in.</div>';ytKey="";return}
+  if(key===ytKey)return;ytKey=key;
+  const esc=x=>x.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+  box.innerHTML=`<label>Title: pick one (best first), it copies on click</label>`+
+    y.opts.map(o=>`<button class="opt" data-copy="${esc(o)}"><span>${esc(o)}</span><small class="${y.fit(o)?"":"warn"}">${o.length}/100</small></button>`).join("")+
+    `<label>Description <button class="copy" data-for="ytd">Copy</button></label><textarea id="ytd">${esc(y.description)}</textarea>`+
+    `<label>Tags (OBS: More options) <button class="copy" data-for="ytt">Copy</button></label><textarea id="ytt" style="min-height:70px">${esc(y.tagStr)}</textarea>`;
+}
+document.addEventListener("click",e=>{const b=e.target.closest("[data-copy],[data-for]");if(!b)return;
+  const txt=b.dataset.copy??document.getElementById(b.dataset.for).value;
+  navigator.clipboard.writeText(txt).then(()=>{const o=b.innerHTML;b.classList.add("on");b.innerHTML=b.dataset.copy?"<span>Copied ✓</span>":"Copied ✓";setTimeout(()=>{b.innerHTML=o;b.classList.remove("on")},1200)})});
+fetch("/api/state").then(r=>r.json()).then(s=>{state=s;show()});
+setInterval(()=>fetch("/api/state").then(r=>r.json()).then(s=>{state=s;show()}),5000);
+</script>
+</body>
+</html>

@@ -1,0 +1,307 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Pitch View 3 (experiment)</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@700&family=Inter:wght@600;800&display=swap" rel="stylesheet">
+<style>
+/* EXPERIMENT v3: illustrated pitch view, portrait (Shorts). Not used by the live stream. */
+html,body{margin:0;width:1080px;height:1920px;overflow:hidden;background:#5d8a2b;font-family:Inter,sans-serif}
+canvas{display:block}
+#tag{position:absolute;left:32px;top:30px;padding:8px 14px;border-radius:10px;background:rgba(15,23,42,.8);color:#facc15;font-weight:800;font-size:22px;letter-spacing:.12em}
+#cap{position:absolute;left:50%;top:96px;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:4px;padding:16px 34px;border-radius:18px;
+  background:rgba(15,23,42,.9);color:#fff;font-size:40px;font-weight:800;white-space:nowrap}
+#cap small{font-size:28px;color:#cbd5e1;font-weight:600}
+#word{position:absolute;left:50%;top:51%;transform:translate(-50%,-50%) scale(.4);opacity:0;font-family:"Space Grotesk",sans-serif;font-size:190px;font-weight:700;color:#fff;
+  -webkit-text-stroke:7px var(--c,#2563eb);paint-order:stroke;text-shadow:0 0 50px var(--c,#2563eb);white-space:nowrap;transition:transform .35s cubic-bezier(.2,.9,.3,1.3),opacity .25s}
+#word.on{opacity:1;transform:translate(-50%,-50%) scale(1)}
+</style>
+</head>
+<body>
+<canvas id="c" width="1080" height="1920"></canvas>
+<div id="tag">PITCH VIEW · EXPERIMENT</div>
+<div id="cap"><span id="capl"></span><small id="caps"></small></div>
+<div id="word"></div>
+<script>
+(() => {
+const W = 1080, H = 1920, cv = document.getElementById("c"), g = cv.getContext("2d");
+// ---------- camera: very long lens from high behind the bowler (TV angle) -> batter and bowler both big
+const EL = 11 * Math.PI / 180, D = 110, TGT = [0, 0.9, 10.05];
+const CAM = [0, TGT[1] + D * Math.sin(EL), TGT[2] - D * Math.cos(EL)];
+const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const norm = a => { const l = Math.hypot(...a); return a.map(v => v / l); };
+const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const FWD = norm(sub(TGT, CAM)), RIGHT = norm(cross([0, 1, 0], FWD)), UP = cross(FWD, RIGHT), F = 250 * D, CY = 1030;
+function P(x, y, z) { const d = sub([x, y, z], CAM), zc = dot(d, FWD); return {x: W / 2 + F * dot(d, RIGHT) / zc, y: CY - F * dot(d, UP) / zc, s: F / zc, z: zc}; }
+const lerp = (a, b, t) => a + (b - a) * t, clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+const ease = t => t * t * (3 - 2 * t), easeOut = t => 1 - (1 - t) ** 3;
+const INK = "#1a1a1a", SKIN = "#b0784f", HAIR = "#231a14", FAR = 20.12;
+
+// ---------- ground: flat grass, flat pitch, creases
+function quad(pts, fill) { const q = pts.map(p => P(...p)); g.beginPath(); q.forEach((p, i) => i ? g.lineTo(p.x, p.y) : g.moveTo(p.x, p.y)); g.closePath(); g.fillStyle = fill; g.fill(); }
+function line(a, b, w, col) { const p = P(...a), q = P(...b); g.beginPath(); g.moveTo(p.x, p.y); g.lineTo(q.x, q.y); g.lineWidth = w * (p.s + q.s) / 2; g.strokeStyle = col; g.lineCap = "round"; g.stroke(); }
+function ground() {
+  g.fillStyle = "#5d8a2b"; g.fillRect(0, 0, W, H);
+  quad([[-1.6, 0, -1.4], [1.6, 0, -1.4], [1.6, 0, FAR + 1.4], [-1.6, 0, FAR + 1.4]], "#d6cc98");
+  for (const z of [0, FAR]) line([-1.32, 0, z], [1.32, 0, z], .03, "#fbfaf2");
+  for (const z of [1.22, FAR - 1.22]) line([-1.6, 0, z], [1.6, 0, z], .03, "#fbfaf2");
+  for (const [z, d] of [[0, 1.22], [FAR, -1.22]]) for (const x of [-1.32, 1.32]) line([x, 0, z], [x, 0, z + d * 1.15], .03, "#fbfaf2");
+}
+function stumps(z, hit) {
+  [-0.11, 0, 0.11].forEach((x, i) => {
+    const k = hit ? ease(clamp(hit)) : 0, lean = i === 1 ? k * 1.1 : i === 0 ? k * 0.35 : k * 0.15;
+    const top = [x + Math.sin(lean) * (i === 0 ? -0.5 : 0.3), 0.71 * Math.cos(lean), z + Math.sin(lean) * 0.71];
+    line([x, 0, z], top, 0.05, INK); line([x, 0, z], top, 0.03, "#f3e6c4");
+  });
+  if (!hit) { line([-0.11, 0.72, z], [0.11, 0.72, z], 0.035, INK); line([-0.11, 0.72, z], [0.11, 0.72, z], 0.018, "#f59e0b"); }
+}
+
+// ---------- illustrated players: shaped limbs with light/shade, kit details, black ink outlines
+const shadeOf = (hex, f = 0.74) => { const n = parseInt(hex.slice(1), 16); return `rgb(${(n >> 16 & 255) * f | 0},${(n >> 8 & 255) * f | 0},${(n & 255) * f | 0})`; };
+function capsule(a, b, ra, rb) {
+  const P2 = new Path2D(), dx = b[0] - a[0], dy = b[1] - a[1], d = Math.max(Math.hypot(dx, dy), 1e-3), th = Math.atan2(dy, dx), ph = Math.acos(clamp((ra - rb) / d, -1, 1));
+  P2.arc(a[0], a[1], ra, th + ph, th + 2 * Math.PI - ph); P2.arc(b[0], b[1], rb, th - ph, th + ph); P2.closePath(); return P2;
+}
+function figure(x0, z0, p, k) {
+  const o = P(x0, 0, z0), s = o.s, ol = Math.max(2.5, 0.012 * s), lit = 0.03 * s;
+  const S = ([x, y]) => [o.x + x * s, o.y - y * s], add = (a, b) => [a[0] + b[0], a[1] + b[1]];
+  const part = (path, fill, outline = true) => {                     // shade colour, then the lit colour shifted up-left, then ink
+    g.fillStyle = shadeOf(fill); g.fill(path);
+    g.save(); g.clip(path); g.translate(-lit, -lit * 0.4); g.fillStyle = fill; g.fill(path); g.restore();
+    if (outline) { g.lineWidth = ol; g.lineJoin = "round"; g.strokeStyle = INK; g.stroke(path); }
+  };
+  const lineS = (a, b, w, col) => { const A = S(a), B = S(b); g.beginPath(); g.moveTo(...A); g.lineTo(...B); g.lineWidth = w; g.strokeStyle = col; g.lineCap = "round"; g.stroke(); };
+  const ell = (c, rx, ry, fill, rot = 0) => { const [x, y] = S(c), q = new Path2D(); q.ellipse(x, y, rx * s, ry * s, rot, 0, 7); part(q, fill); };
+  const cap = (a, b, ra, rb, fill) => part(capsule(S(a), S(b), ra * s, rb * s), fill);
+  const side = k.facing === "left", front = k.facing === "front";
+  const hip = p.hip, nk = p.nk;
+  const sw = side ? 0.1 : 0.2, sL = [nk[0] - sw, nk[1] - 0.06], sR = [nk[0] + sw, nk[1] - 0.06];
+  const hipL = [hip[0] - (side ? 0.05 : 0.1), hip[1]], hipR = [hip[0] + (side ? 0.05 : 0.1), hip[1]];
+  const ank = f => [f[0], f[1] + 0.09];
+
+  // soft ground shadow
+  g.fillStyle = "rgba(0,0,0,.16)"; g.beginPath(); g.ellipse(o.x, o.y + 0.02 * s, 0.42 * s, 0.07 * s, 0, 0, 7); g.fill();
+
+  const pad = (kn, f) => {
+    const a = add(kn, [0, 0.07]), b = ank(f);
+    cap(a, b, 0.1, 0.088, "#f8fafc");
+    const A = S(a), B = S(b), dx = B[0] - A[0], dy = B[1] - A[1], L = Math.hypot(dx, dy), nx = -dy / L, ny = dx / L;
+    g.lineCap = "round";
+    for (const off of [-0.042, 0, 0.042]) { g.beginPath(); g.moveTo(A[0] + dx * .22 + nx * off * s, A[1] + dy * .22 + ny * off * s); g.lineTo(A[0] + dx * .95 + nx * off * s, A[1] + dy * .95 + ny * off * s); g.lineWidth = ol * 0.7; g.strokeStyle = "#a8b3c4"; g.stroke(); }
+    for (const t of [0.5, 0.8]) { g.beginPath(); g.moveTo(A[0] + dx * t - nx * 0.1 * s, A[1] + dy * t - ny * 0.1 * s); g.lineTo(A[0] + dx * t + nx * 0.1 * s, A[1] + dy * t + ny * 0.1 * s); g.lineWidth = ol * 1.4; g.strokeStyle = k.strap || "#334155"; g.stroke(); }
+    const kr = new Path2D(); kr.ellipse(A[0], A[1] + 0.02 * s, 0.115 * s, 0.07 * s, Math.atan2(dy, dx) - Math.PI / 2, 0, 7); part(kr, "#f1f5f9");
+  };
+  const shoe = f => {
+    const q = new Path2D(), [x, y] = S(f), u = s;
+    if (side) {                                     // side-on, toe to the left
+      q.moveTo(x + 0.09 * u, y); q.lineTo(x - 0.17 * u, y); q.quadraticCurveTo(x - 0.24 * u, y - 0.01 * u, x - 0.22 * u, y - 0.06 * u);
+      q.quadraticCurveTo(x - 0.12 * u, y - 0.1 * u, x - 0.03 * u, y - 0.13 * u); q.lineTo(x + 0.07 * u, y - 0.14 * u); q.quadraticCurveTo(x + 0.11 * u, y - 0.08 * u, x + 0.09 * u, y); q.closePath();
+    } else { q.roundRect(x - 0.065 * u, y - 0.12 * u, 0.13 * u, 0.12 * u, 0.04 * u); }
+    part(q, k.shoes || "#f8fafc");
+    g.beginPath(); g.moveTo(x + (side ? 0.09 : 0.06) * u, y - 0.012 * u); g.lineTo(x - (side ? 0.19 : 0.06) * u, y - 0.012 * u); g.lineWidth = 0.025 * u; g.strokeStyle = "#1f2937"; g.lineCap = "round"; g.stroke();
+  };
+  const leg = (h, kn, f) => {
+    cap(h, kn, 0.095, 0.072, k.pants);
+    if (k.pads) pad(kn, f); else cap(kn, ank(f), 0.07, 0.055, k.pants);
+    shoe(f);
+  };
+  const hand = (h, big) => {
+    if (k.gloves) { ell(h, big ? 0.09 : 0.075, big ? 0.085 : 0.07, k.gloves);
+      const [x, y] = S(h); g.lineWidth = ol * 0.6; g.strokeStyle = shadeOf(k.gloves, 0.6);
+      for (const d of [-0.03, 0, 0.03]) { g.beginPath(); g.moveTo(x + d * s, y - 0.035 * s); g.lineTo(x + d * s * 1.2, y + 0.035 * s); g.stroke(); } }
+    else ell(h, 0.05, 0.055, SKIN);
+  };
+  const arm = (sh, e, h, big) => {
+    cap(sh, e, 0.062, 0.05, k.sleeve === "long" ? k.shirt : k.shirt);
+    cap(e, h, 0.05, 0.04, k.sleeve === "long" ? k.shirt : SKIN);
+    if (k.sleeve !== "long") { const E = S(e), Sh = S(sh); const m = [Sh[0] + (E[0] - Sh[0]) * 0.72, Sh[1] + (E[1] - Sh[1]) * 0.72];
+      cap([(m[0] - o.x) / s, (o.y - m[1]) / s], e, 0.066, 0.052, k.shirt); }      // short sleeve over the upper arm
+    hand(h, big);
+  };
+  const torso = () => {
+    const q = new Path2D(), M = a => S(a);
+    if (side) {
+      const cf = M([nk[0] - 0.06, nk[1] + 0.01]), sf = M([nk[0] - 0.12, nk[1] - 0.07]), wf = M([hip[0] - 0.14, hip[1] - 0.02]), wb = M([hip[0] + 0.13, hip[1] - 0.02]), sb = M([nk[0] + 0.12, nk[1] - 0.05]), cb = M([nk[0] + 0.05, nk[1] + 0.02]);
+      q.moveTo(...cf); q.quadraticCurveTo(sf[0] - 0.02 * s, sf[1] - 0.02 * s, ...sf); q.quadraticCurveTo(Math.min(sf[0], wf[0]) - 0.07 * s, (sf[1] + wf[1]) / 2, ...wf);
+      q.quadraticCurveTo((wf[0] + wb[0]) / 2, wf[1] + 0.04 * s, ...wb); q.quadraticCurveTo(Math.max(wb[0], sb[0]) + 0.05 * s, (wb[1] + sb[1]) / 2, ...sb); q.quadraticCurveTo(sb[0], cb[1] - 0.02 * s, ...cb); q.closePath();
+    } else {
+      const cl = M([nk[0] - 0.07, nk[1] + 0.01]), sl = M([nk[0] - 0.22, nk[1] - 0.06]), wl = M([hip[0] - 0.16, hip[1] - 0.02]), wr = M([hip[0] + 0.16, hip[1] - 0.02]), sr = M([nk[0] + 0.22, nk[1] - 0.06]), cr = M([nk[0] + 0.07, nk[1] + 0.01]);
+      q.moveTo(...cl); q.quadraticCurveTo(cl[0] - 0.1 * s, cl[1], ...sl); q.quadraticCurveTo(wl[0] - 0.03 * s, (sl[1] + wl[1]) / 2, ...wl);
+      q.quadraticCurveTo((wl[0] + wr[0]) / 2, wl[1] + 0.045 * s, ...wr); q.quadraticCurveTo(wr[0] + 0.03 * s, (sr[1] + wr[1]) / 2, ...sr); q.quadraticCurveTo(cr[0] + 0.1 * s, cr[1], ...cr);
+      q.quadraticCurveTo((cl[0] + cr[0]) / 2, cl[1] + (front ? 0.06 : 0.015) * s, ...cl); q.closePath();
+    }
+    cap(hipL, hipR, 0.1, 0.1, k.pants);                 // pelvis under the shirt
+    part(q, k.shirt);
+    if (k.trim) { g.save(); g.clip(q); const [hx, hy] = M([hip[0], hip[1] + 0.06]); g.fillStyle = k.trim; g.fillRect(hx - 0.4 * s, hy - 0.035 * s, 0.8 * s, 0.035 * s); g.restore(); g.lineWidth = ol; g.strokeStyle = INK; g.stroke(q); }
+    if (!side && k.num) {                                // name and number on the back
+      const [x, y] = M([(hip[0] + nk[0]) / 2, (hip[1] + nk[1]) / 2 + 0.02]);
+      g.textAlign = "center"; g.textBaseline = "middle"; g.lineJoin = "round";
+      g.font = `800 ${0.07 * s}px Inter`; g.lineWidth = ol * 0.8; g.strokeStyle = INK; g.fillStyle = k.numCol || "#fde047";
+      if (k.name) { const fs = Math.min(0.07, 0.07 * 0.34 * s / Math.max(1, g.measureText(k.name).width)); g.font = `800 ${fs * s}px Inter`; g.strokeText(k.name, x, y - 0.12 * s); g.fillText(k.name, x, y - 0.12 * s); }
+      g.font = `800 ${0.2 * s}px "Space Grotesk"`; g.lineWidth = ol * 1.2; g.strokeText(k.num, x, y + 0.03 * s); g.fillText(k.num, x, y + 0.03 * s);
+    }
+  };
+  const head = () => {
+    const c = side ? p.hd : [p.hd[0], p.hd[1] + 0.05], [cx, cy] = S(c), R = 0.135 * s;
+    if (side) cap(nk, [c[0] + 0.03, c[1] - 0.08], 0.05, 0.05, SKIN);
+    if (k.helmet && side) {
+      const face = new Path2D(); face.ellipse(cx - 0.035 * s, cy + 0.01 * s, 0.1 * s, 0.12 * s, 0, 0, 7); part(face, SKIN);
+      const h = new Path2D(); h.arc(cx, cy, R * 1.08, Math.PI * 0.98, Math.PI * 2.3); h.lineTo(cx + R * 0.4, cy + R * 1.05); h.lineTo(cx + R * 0.05, cy + R * 0.4); h.lineTo(cx - R * 1.0, cy + R * 0.02); h.closePath(); part(h, k.helmet);
+      const pk = new Path2D(); pk.moveTo(cx - R * 0.95, cy - R * 0.08); pk.quadraticCurveTo(cx - R * 1.35, cy - R * 0.02, cx - R * 1.5, cy + R * 0.16); pk.lineTo(cx - R * 0.92, cy + R * 0.16); pk.closePath(); part(pk, k.helmet);
+      g.fillStyle = "rgba(255,255,255,.35)"; g.beginPath(); g.ellipse(cx - R * 0.25, cy - R * 0.62, R * 0.38, R * 0.14, -0.35, 0, 7); g.fill();
+      g.strokeStyle = "#94a3b8"; g.lineWidth = ol * 1.1; g.lineCap = "round";
+      for (const d of [0.32, 0.6, 0.88]) { g.beginPath(); g.moveTo(cx - R * 1.1, cy + R * d); g.quadraticCurveTo(cx - R * 0.6, cy + R * (d + 0.12), cx - R * 0.1, cy + R * (d * 0.8)); g.stroke(); }
+      g.beginPath(); g.moveTo(cx - R * 1.12, cy + R * 0.2); g.quadraticCurveTo(cx - R * 1.2, cy + R * 0.7, cx - R * 0.85, cy + R * 1.0); g.stroke();
+      if (k.badge) { g.fillStyle = k.badge; g.beginPath(); g.arc(cx + R * 0.35, cy - R * 0.05, R * 0.22, 0, 7); g.fill(); g.lineWidth = ol * .6; g.strokeStyle = INK; g.stroke(); }
+      return;
+    }
+    if (k.helmet && front) {
+      const face = new Path2D(); face.ellipse(cx, cy + 0.02 * s, 0.105 * s, 0.12 * s, 0, 0, 7); part(face, SKIN);
+      const h = new Path2D(); h.arc(cx, cy, R * 1.1, Math.PI * 0.92, Math.PI * 2.08); h.closePath(); part(h, k.helmet);
+      g.strokeStyle = "#94a3b8"; g.lineWidth = ol; for (const d of [0.3, 0.6, 0.9]) { g.beginPath(); g.moveTo(cx - R * 0.85, cy + R * d); g.lineTo(cx + R * 0.85, cy + R * d); g.stroke(); }
+      return;
+    }
+    // back of the head: ears, skin, hair
+    ell([c[0] - 0.12, c[1] - 0.01], 0.03, 0.045, SKIN); ell([c[0] + 0.12, c[1] - 0.01], 0.03, 0.045, SKIN);
+    const hd = new Path2D(); hd.ellipse(cx, cy, 0.118 * s, 0.135 * s, 0, 0, 7); part(hd, SKIN);
+    g.save(); g.clip(hd); g.fillStyle = HAIR; g.beginPath(); g.moveTo(cx - R, cy + 0.06 * s); g.quadraticCurveTo(cx, cy + 0.11 * s, cx + R, cy + 0.06 * s); g.lineTo(cx + R, cy - R * 1.2); g.lineTo(cx - R, cy - R * 1.2); g.fill();
+    g.strokeStyle = "rgba(255,255,255,.12)"; g.lineWidth = ol; for (const d of [-0.5, 0, 0.5]) { g.beginPath(); g.moveTo(cx + d * R, cy - R); g.quadraticCurveTo(cx + d * R * 1.3, cy - R * 0.2, cx + d * R * 0.9, cy + R * 0.3); g.stroke(); }
+    g.restore(); g.lineWidth = ol; g.strokeStyle = INK; g.stroke(hd);
+    if (k.hat) {
+      const br = new Path2D(); br.ellipse(cx, cy - 0.06 * s, 0.25 * s, 0.07 * s, 0, 0, 7); part(br, k.hat);
+      const cr = new Path2D(); cr.moveTo(cx - 0.13 * s, cy - 0.06 * s); cr.quadraticCurveTo(cx - 0.13 * s, cy - 0.21 * s, cx, cy - 0.21 * s); cr.quadraticCurveTo(cx + 0.13 * s, cy - 0.21 * s, cx + 0.13 * s, cy - 0.06 * s); cr.closePath(); part(cr, k.hat);
+      g.fillStyle = "#1f2937"; g.fillRect(cx - 0.13 * s, cy - 0.1 * s, 0.26 * s, 0.03 * s);
+    }
+  };
+  const bat = () => {
+    if (k.bat !== true) return;
+    const hm = [(p.hL[0] + p.hR[0]) / 2, (p.hL[1] + p.hR[1]) / 2], d = [Math.sin(p.a), -Math.cos(p.a)], at = l => [hm[0] + d[0] * l, hm[1] + d[1] * l];
+    cap(at(-0.1), at(0.25), 0.024, 0.024, "#27272a");
+    const A = S(at(-0.08)), B = S(at(0.23)); g.strokeStyle = "#52525b"; g.lineWidth = ol * 0.6;
+    for (let i = 1; i < 6; i++) { const t = i / 6, x = A[0] + (B[0] - A[0]) * t, y = A[1] + (B[1] - A[1]) * t; g.beginPath(); g.moveTo(x - d[1] * 0.025 * s, y - d[0] * 0.025 * s); g.lineTo(x + d[1] * 0.025 * s, y + d[0] * 0.025 * s); g.stroke(); }
+    const blade = capsule(S(at(0.27)), S(at(0.84)), 0.05 * s, 0.058 * s); part(blade, "#ecc98a");
+    g.save(); g.clip(blade); const c1 = S(at(0.33)), c2 = S(at(0.42)); g.strokeStyle = k.sticker || "#dc2626"; g.lineWidth = 0.09 * s * 0.9; g.lineCap = "butt"; g.beginPath(); g.moveTo(...c1); g.lineTo(...c2); g.stroke(); g.restore();
+    g.lineWidth = ol; g.strokeStyle = INK; g.stroke(blade);
+  };
+
+  if (side) {          // batter, side-on facing left: back leg, back arm, body, front leg, head, bat, front arm
+    leg(hipR, p.kR, p.fR); arm(sR, p.eR, p.hR); torso(); leg(hipL, p.kL, p.fL); head(); bat(); arm(sL, p.eL, p.hL);
+  } else {             // seen from behind (bowler, umpire) or from the front (keeper)
+    leg(hipL, p.kL, p.fL); leg(hipR, p.kR, p.fR); cap(nk, [p.hd[0], p.hd[1] + (front ? 0 : 0.05) - 0.08], 0.05, 0.05, SKIN); torso(); head(); arm(sL, p.eL, p.hL, front); arm(sR, p.eR, p.hR, front);
+  }
+}
+
+const J = ["hip", "nk", "hd", "eL", "hL", "eR", "hR", "kL", "fL", "kR", "fR"];
+const mix = (a, b, t) => { const r = {}; for (const k of J) r[k] = [lerp(a[k][0], b[k][0], t), lerp(a[k][1], b[k][1], t)]; r.a = lerp(a.a ?? 0, b.a ?? 0, t); return r; };
+function track(keys, t) {
+  if (t <= keys[0][0]) return keys[0][1];
+  for (let i = 1; i < keys.length; i++) if (t <= keys[i][0]) return mix(keys[i - 1][1], keys[i][1], ease((t - keys[i - 1][0]) / (keys[i][0] - keys[i - 1][0])));
+  return keys[keys.length - 1][1];
+}
+// ---------- poses
+const BAT = {
+  stance:   {hip:[0.02,0.9], nk:[-0.06,1.42], hd:[-0.13,1.64], eL:[-0.14,1.14], hL:[0.0,0.98], eR:[0.13,1.15], hR:[0.03,1.02], kL:[-0.24,0.47], fL:[-0.25,0], kR:[0.2,0.47], fR:[0.22,0], a:-0.1},
+  back:     {hip:[0.03,0.9], nk:[-0.04,1.43], hd:[-0.12,1.65], eL:[-0.06,1.18], hL:[0.14,1.24], eR:[0.24,1.12], hR:[0.19,1.28], kL:[-0.26,0.47], fL:[-0.27,0], kR:[0.2,0.47], fR:[0.22,0], a:2.5},
+  drive:    {hip:[-0.12,0.85], nk:[-0.28,1.38], hd:[-0.36,1.58], eL:[-0.36,1.1], hL:[-0.3,0.84], eR:[-0.1,1.05], hR:[-0.25,0.88], kL:[-0.5,0.5], fL:[-0.56,0], kR:[0.12,0.42], fR:[0.22,0], a:-0.35},
+  driveEnd: {hip:[-0.14,0.86], nk:[-0.26,1.4], hd:[-0.34,1.6], eL:[-0.46,1.34], hL:[-0.3,1.56], eR:[-0.12,1.3], hR:[-0.25,1.52], kL:[-0.5,0.5], fL:[-0.56,0], kR:[0.1,0.4], fR:[0.2,0.06], a:-2.9},
+  defend:   {hip:[-0.08,0.86], nk:[-0.26,1.38], hd:[-0.34,1.58], eL:[-0.32,1.18], hL:[-0.3,0.96], eR:[-0.06,1.08], hR:[-0.24,0.9], kL:[-0.44,0.5], fL:[-0.48,0], kR:[0.12,0.44], fR:[0.22,0], a:0.12},
+  loft:     {hip:[-0.05,0.9], nk:[-0.12,1.42], hd:[-0.2,1.62], eL:[-0.25,1.16], hL:[-0.18,0.96], eR:[0.02,1.12], hR:[-0.12,0.99], kL:[-0.4,0.48], fL:[-0.42,0], kR:[0.18,0.45], fR:[0.25,0], a:-0.9},
+  loftEnd:  {hip:[-0.02,0.92], nk:[-0.04,1.45], hd:[-0.1,1.66], eL:[-0.16,1.6], hL:[0.05,1.76], eR:[0.22,1.55], hR:[0.1,1.72], kL:[-0.4,0.48], fL:[-0.42,0], kR:[0.16,0.44], fR:[0.25,0.04], a:-4.0},
+};
+const BOWL = {
+  runA:    {hip:[0,0.98], nk:[0,1.5], hd:[0,1.72], eL:[-0.26,1.22], hL:[-0.22,1.42], eR:[0.27,1.18], hR:[0.3,0.95], kL:[-0.1,0.5], fL:[-0.1,0.02], kR:[0.1,0.62], fR:[0.12,0.32]},
+  runB:    {hip:[0,0.98], nk:[0,1.5], hd:[0,1.72], eL:[-0.27,1.18], hL:[-0.3,0.95], eR:[0.26,1.22], hR:[0.22,1.42], kL:[-0.1,0.62], fL:[-0.12,0.32], kR:[0.1,0.5], fR:[0.1,0.02]},
+  bound:   {hip:[0,1.15], nk:[0.02,1.68], hd:[0.02,1.9], eL:[-0.25,1.85], hL:[-0.18,2.12], eR:[0.25,1.36], hR:[0.14,1.26], kL:[-0.12,0.76], fL:[-0.12,0.45], kR:[0.12,0.7], fR:[0.15,0.36]},
+  coil:    {hip:[0.03,0.95], nk:[0.05,1.48], hd:[0.05,1.7], eL:[-0.3,1.75], hL:[-0.35,2.02], eR:[0.36,1.25], hR:[0.46,1.0], kL:[-0.15,0.55], fL:[-0.2,0.25], kR:[0.1,0.48], fR:[0.12,0]},
+  release: {hip:[-0.03,0.92], nk:[-0.03,1.48], hd:[-0.06,1.68], eL:[-0.35,1.15], hL:[-0.3,0.9], eR:[0.12,1.86], hR:[0.06,2.2], kL:[-0.18,0.48], fL:[-0.2,0], kR:[0.15,0.5], fR:[0.25,0.15]},
+  follow:  {hip:[-0.05,0.85], nk:[-0.1,1.3], hd:[-0.14,1.5], eL:[-0.38,1.0], hL:[-0.35,0.75], eR:[-0.15,1.0], hR:[-0.35,0.7], kL:[-0.15,0.45], fL:[-0.18,0], kR:[0.05,0.35], fR:[0.05,0.1]},
+};
+const KEEP = {hip:[0,0.5], nk:[0,0.95], hd:[0,1.16], eL:[-0.25,0.74], hL:[-0.1,0.55], eR:[0.25,0.74], hR:[0.1,0.55], kL:[-0.27,0.36], fL:[-0.25,0], kR:[0.27,0.36], fR:[0.25,0]};
+const KEEPUP = {hip:[0,0.85], nk:[0,1.38], hd:[0,1.6], eL:[-0.3,1.2], hL:[-0.22,1.45], eR:[0.3,1.2], hR:[0.22,1.45], kL:[-0.2,0.45], fL:[-0.25,0], kR:[0.2,0.45], fR:[0.25,0]};
+const UMP = {hip:[0,0.95], nk:[0,1.5], hd:[0,1.72], eL:[-0.26,1.2], hL:[-0.24,0.95], eR:[0.26,1.2], hR:[0.24,0.95], kL:[-0.1,0.5], fL:[-0.12,0], kR:[0.1,0.5], fR:[0.12,0]};
+
+// ---------- timeline (ms)
+const T_BOUND = 1300, T_LAND = 1600, T_REL = 1900, T_PITCH = 2250, T_BAT = 2450;
+let S = null, T0 = 0, stumpsHit = 0, bails = [], shake = 0, trail = [];
+function bowlerAt(t) {
+  let z, x = -0.55, p;
+  if (t < T_BOUND) { const u = t / T_BOUND; z = lerp(-7.5, 0.2, u); const ph = (Math.sin(t / 75) + 1) / 2; p = mix(BOWL.runA, BOWL.runB, ph); }
+  else { z = t < T_REL ? lerp(0.2, 1.0, (t - T_BOUND) / (T_REL - T_BOUND)) : 1.0 + 1.6 * easeOut(clamp((t - T_REL) / 900)); if (t > T_REL) x = lerp(-0.55, -1.2, easeOut(clamp((t - T_REL) / 900)));
+    p = track([[T_BOUND, BOWL.runA], [T_BOUND + 180, BOWL.bound], [T_LAND, BOWL.coil], [T_REL, BOWL.release], [T_REL + 380, BOWL.follow]], t); }
+  return {x, z, p};
+}
+function batterAt(t) {
+  const o = S.outcome;
+  if (o === "dot") return track([[1700, BAT.stance], [2150, mix(BAT.stance, BAT.back, 0.55)], [T_BAT - 20, BAT.defend]], t);
+  if (o === "six") return track([[1700, BAT.stance], [2150, BAT.back], [T_BAT, BAT.loft], [T_BAT + 300, BAT.loftEnd]], t);
+  if (o === "bowled") return track([[1700, BAT.stance], [2150, BAT.back], [T_BAT + 40, BAT.drive], [T_BAT + 380, mix(BAT.drive, BAT.driveEnd, 0.4)]], t);
+  return track([[1700, BAT.stance], [2150, BAT.back], [T_BAT, BAT.drive], [T_BAT + 320, BAT.driveEnd]], t);
+}
+function ballAt(t) {
+  const o = S.outcome, R = [-0.49, 2.2, 1.0], Pp = [-0.04, 0, S.length ?? 15.2], C = [-0.06, 0.42, FAR - 1.6];
+  if (t < T_REL) return null;
+  if (t < T_PITCH) { const u = (t - T_REL) / (T_PITCH - T_REL); return [lerp(R[0], Pp[0], u), lerp(R[1], 0.04, u ** 1.25), lerp(R[2], Pp[2], u)]; }
+  if (o === "bowled") {
+    const u = (t - T_PITCH) / (T_BAT + 80 - T_PITCH);
+    if (u <= 1) return [lerp(Pp[0], 0, u), 0.04 + 0.32 * Math.sin(u * Math.PI / 2), lerp(Pp[2], FAR, u)];
+    if (!stumpsHit) { stumpsHit = t; shake = 1; bails.push({x: -0.06, y: 0.72, z: FAR, vx: -1.6, vy: 3.4, vz: 2}, {x: 0.06, y: 0.72, z: FAR, vx: 1.4, vy: 3.9, vz: 2}); }
+    const v = clamp((t - T_BAT - 80) / 400); return [0, 0.36 - 0.32 * v, FAR + 1.4 * easeOut(v)];
+  }
+  if (t < T_BAT) { const u = (t - T_PITCH) / (T_BAT - T_PITCH); return [lerp(Pp[0], C[0], u), 0.04 + (C[1] - 0.04) * Math.sin(u * Math.PI / 2), lerp(Pp[2], C[2], u)]; }
+  const u = t - T_BAT;
+  if (o === "four") { const v = clamp(u / 1100); return [lerp(C[0], -24, v), Math.max(0.05, C[1] - u / 250), lerp(C[2], FAR - 7, v)]; }
+  if (o === "six") { const v = clamp(u / 1500); return [lerp(C[0], 14, v), C[1] + 30 * Math.sin(v * Math.PI * 0.6), lerp(C[2], 4, v)]; }
+  const v = easeOut(clamp(u / 800)); return [lerp(C[0], -0.25, v), Math.max(0.05, C[1] * (1 - u / 140)), lerp(C[2], FAR - 4.5, v)];
+}
+function drawBall(b) {
+  const p = P(...b), sh = P(b[0], 0, b[2]), r = Math.max(7, 0.05 * p.s);
+  g.fillStyle = "rgba(0,0,0,.25)"; g.beginPath(); g.ellipse(sh.x, sh.y, r, r * 0.35, 0, 0, 7); g.fill();
+  trail.push([p.x, p.y]); if (trail.length > 7) trail.shift();
+  g.strokeStyle = "rgba(255,255,255,.5)"; g.lineWidth = r * 0.9; g.lineCap = "round"; g.beginPath(); trail.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.stroke();
+  g.fillStyle = "#fafafa"; g.beginPath(); g.arc(p.x, p.y, r, 0, 7); g.fill(); g.lineWidth = 3; g.strokeStyle = INK; g.stroke();
+}
+
+function frame(now) {
+  if (!S) return;
+  const t = now - T0;
+  g.save();
+  if (shake > 0.02) { g.translate((Math.random() - .5) * 22 * shake, (Math.random() - .5) * 22 * shake); shake *= 0.9; }
+  ground();
+  const b = ballAt(t), bw = bowlerAt(t), kc = {facing: "front", shirt: S.bowlCol, pants: S.bowlCol, gloves: "#f97316", helmet: S.bowlCol, pads: true, trim: S.trimCol};
+  const items = [
+    {z: FAR + 2.4, f: () => figure(-0.8, FAR + 2.4, t > T_BAT + 100 ? mix(KEEP, KEEPUP, clamp((t - T_BAT - 100) / 300)) : KEEP, kc)},
+    {z: FAR, f: () => stumps(FAR, stumpsHit ? (t - stumpsHit) / 260 : 0)},
+    {z: FAR - 1.2, f: () => figure(0.32, FAR - 1.2, batterAt(t), {facing: "left", shirt: S.batCol, pants: S.batCol, pads: true, gloves: "#f8fafc", helmet: S.helmetCol || "#1e3a8a", badge: S.batTrim || "#f97316", trim: S.batTrim || "#f97316", bat: true})},
+    {z: 0, f: () => stumps(0, 0)},
+    {z: bw.z, f: () => figure(bw.x, bw.z, bw.p, {shirt: S.bowlCol, pants: S.bowlPants || S.bowlCol, trim: S.trimCol, num: S.bowlNum || "", name: (S.bowler || "").split(" ").pop().toUpperCase()})},
+    {z: -1.5, f: () => figure(0.42, -1.5, UMP, {shirt: "#e2e8f0", pants: "#1f2937", hat: "#f8fafc", shoes: "#111827", sleeve: "long"})},
+  ];
+  if (b) items.push({z: b[2], f: () => drawBall(b)});
+  items.sort((a, c) => c.z - a.z).forEach(i => i.f());
+  bails.forEach(k => { k.vy -= 9.8 / 60; k.x += k.vx / 60; k.y = Math.max(0, k.y + k.vy / 60); k.z += k.vz / 60; line([k.x - .06, k.y, k.z], [k.x + .06, k.y + .02, k.z], .045, INK); line([k.x - .06, k.y, k.z], [k.x + .06, k.y + .02, k.z], .025, "#f59e0b"); });
+  g.restore();
+  if (t > T_BAT + 150 && !S.worded) { S.worded = true; word(); }
+  if (t > (S.outcome === "six" ? 5200 : 4800)) window.__done = true;
+  requestAnimationFrame(frame);
+}
+function word() {
+  const o = S.outcome, w = document.getElementById("word");
+  const [txt, col, sub] = o === "four" ? ["FOUR!", "#2563eb", "Driven through cover"] : o === "six" ? ["SIX!", "#9333ea", "Launched over long-on"]
+    : o === "bowled" ? ["BOWLED!", "#dc2626", "Through the gate, middle stump"] : ["", "", "Solid defence"];
+  document.getElementById("caps").textContent = sub;
+  if (!txt) return;
+  w.textContent = txt; w.style.setProperty("--c", col); w.classList.add("on");
+  const ww = w.scrollWidth; if (ww > W - 80) w.style.fontSize = Math.floor(190 * (W - 80) / ww) + "px";
+}
+window.runPitch = spec => {
+  S = Object.assign({bowlCol: "#15803d", batCol: "#1d4ed8", trimCol: "#facc15", batTrim: "#f97316", bowlNum: "11", outcome: "four"}, spec);
+  document.getElementById("capl").textContent = `${S.bowler || "Bowler"} to ${S.batter || "Batter"}`;
+  document.getElementById("caps").textContent = S.ball ? `Over ${S.ball}` : "";
+  T0 = performance.now(); window.__done = false; requestAnimationFrame(frame);
+};
+if (/[?&]demo/.test(location.search)) window.runPitch({outcome: new URLSearchParams(location.search).get("demo") || "four", bowler: "AM Ghazanfar", batter: "Andre Fletcher", ball: "5.2"});
+window.__still = ms => { const t0 = T0; T0 = performance.now() - ms; };
+})();
+</script>
+</body>
+</html>

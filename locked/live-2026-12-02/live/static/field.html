@@ -1,0 +1,387 @@
+<!doctype html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Field</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800;900&family=Noto+Sans+Devanagari:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#f8fafc;--muted:rgba(226,232,240,.72);--gold:#facc15;--red:#ef4444;--navy:#0b1730;--tilt:56deg}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:100%;height:100%;background:#03060d;overflow:hidden}
+body{font-family:Inter,"Noto Sans Devanagari",sans-serif;color:var(--ink)}
+#stage{position:absolute;left:0;top:0;width:1920px;height:1080px;transform-origin:0 0;overflow:hidden;background:radial-gradient(ellipse 80% 60% at 50% 0%,#1b2f55 0%,#070d1c 60%,#03060d 100%)}
+
+/* ---------- 3D ground: a flat plane tilted away from the camera (TV high angle, behind the bowler) */
+#cam{position:absolute;left:50%;top:-70px;width:0;height:0;perspective:1500px;perspective-origin:0 380px}
+#plane{position:absolute;left:-900px;top:-900px;width:1800px;height:1800px;transform-style:preserve-3d;transform:translateY(560px) rotateX(var(--tilt)) scale(var(--zoom,1));transition:transform 1.2s cubic-bezier(.3,.7,.2,1)}
+#plane svg{position:absolute;inset:0}
+.p{position:absolute;left:0;top:0;transform-style:preserve-3d;will-change:transform}
+.fig{position:absolute;left:-15px;top:-58px;width:30px;height:58px;transform-origin:50% 100%;transform:rotateX(calc(-1 * var(--tilt)))}
+.fig .b{position:absolute;left:3px;top:16px;width:24px;height:42px;border-radius:12px 12px 8px 8px;background:var(--c);border:3px solid var(--a);box-shadow:0 0 12px rgba(0,0,0,.5)}
+.fig .h{position:absolute;left:7px;top:0;width:16px;height:16px;border-radius:50%;background:var(--a);border:2px solid rgba(0,0,0,.35)}
+.fig .bat{position:absolute;left:24px;top:24px;width:6px;height:34px;border-radius:3px;background:#e7c98d;transform:rotate(18deg);transform-origin:top}
+.fig.hl .b{box-shadow:0 0 0 4px var(--gold),0 0 30px var(--gold)}
+.shadow{position:absolute;left:-14px;top:-7px;width:28px;height:14px;border-radius:50%;background:rgba(0,0,0,.35)}
+#ball .s{position:absolute;left:-8px;top:-8px;width:16px;height:16px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fecaca,#dc2626 55%,#7f1d1d);box-shadow:0 0 14px rgba(239,68,68,.9);transform:rotateX(calc(-1 * var(--tilt)))}
+#trail{fill:none;stroke:var(--gold);stroke-width:6;stroke-linecap:round;opacity:.0;transition:opacity .4s}
+.stumps{position:absolute;left:-9px;top:-30px;width:18px;height:30px;transform-origin:50% 100%;transform:rotateX(calc(-1 * var(--tilt)))}
+.stumps i{position:absolute;bottom:0;width:4px;height:28px;background:#f5f0e1;border-radius:2px}
+.stumps i:nth-child(1){left:0}.stumps i:nth-child(2){left:7px}.stumps i:nth-child(3){left:14px}
+.stumps.fly i{animation:fly .9s ease-out forwards}
+.stumps.fly i:nth-child(1){--r:-60deg;--x:-30px}.stumps.fly i:nth-child(2){--r:20deg;--x:4px}.stumps.fly i:nth-child(3){--r:70deg;--x:34px}
+@keyframes fly{to{transform:translate(var(--x),-40px) rotate(var(--r));background:var(--gold)}}
+
+/* ---------- labels over the ground */
+#burst{position:absolute;left:0;right:0;top:300px;text-align:center;pointer-events:none;opacity:0}
+#burst .w{display:inline-block;font-size:230px;font-weight:900;font-style:italic;color:var(--c);-webkit-text-stroke:9px #020617;paint-order:stroke fill;text-shadow:0 18px 60px rgba(0,0,0,.7)}
+#burst .n{display:block;margin:6px auto 0;width:max-content;font-size:44px;font-weight:900;background:rgba(2,6,23,.85);border:2px solid var(--c);padding:8px 28px;border-radius:14px}
+#burst.on{animation:burst 2.6s ease forwards}
+#burst.on .w{animation:slam .6s cubic-bezier(.2,1.7,.4,1)}
+#burst.shake .w{animation:slam .6s cubic-bezier(.2,1.7,.4,1),shake .45s .55s}
+@keyframes burst{0%{opacity:0}6%{opacity:1}82%{opacity:1}100%{opacity:0}}
+@keyframes slam{from{transform:scale(2.6) rotate(-8deg);opacity:0}}
+@keyframes shake{25%{transform:translateX(-16px)}50%{transform:translateX(14px)}75%{transform:translateX(-8px)}}
+#flash{position:absolute;inset:0;background:var(--c);opacity:0;pointer-events:none}
+#flash.on{animation:flash .7s ease-out}
+@keyframes flash{0%{opacity:.35}100%{opacity:0}}
+
+/* ---------- top bugs */
+#top{position:absolute;left:44px;right:44px;top:30px;display:flex;align-items:center;gap:16px;z-index:5}
+.live{display:flex;align-items:center;gap:10px;background:var(--red);padding:7px 16px;border-radius:8px;font-weight:900;font-size:22px;letter-spacing:.1em;box-shadow:0 6px 24px rgba(239,68,68,.4)}
+.live i{width:11px;height:11px;border-radius:50%;background:#fff;animation:blink 1.2s infinite}
+@keyframes blink{50%{opacity:.2}}
+.tag{background:rgba(2,6,23,.75);border:1px solid rgba(148,163,184,.25);padding:7px 16px;border-radius:8px;font-weight:800;font-size:22px}
+#handle{margin-left:auto}
+.demo{background:var(--gold);color:#111}
+#chase{position:absolute;right:44px;top:88px;z-index:5;text-align:right;background:rgba(2,6,23,.78);border:1px solid rgba(148,163,184,.25);border-radius:12px;padding:12px 20px;display:none}
+#chase .a{font-size:30px;font-weight:900}#chase .a b{color:var(--gold)}
+#chase .r{font-size:19px;font-weight:700;color:var(--muted);margin-top:2px}
+
+/* ---------- commentary caption */
+#comm{position:absolute;left:50%;bottom:196px;transform:translate(-50%,16px);max-width:1500px;display:flex;align-items:center;gap:16px;background:rgba(2,6,23,.86);border:1px solid rgba(250,204,21,.35);border-radius:16px;padding:14px 26px;opacity:0;transition:all .35s;z-index:6}
+#comm.on{opacity:1;transform:translate(-50%,0)}
+#comm .mic{width:44px;height:44px;border-radius:50%;background:var(--gold);color:#111;display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0}
+#comm.talk .mic{animation:talk .45s infinite alternate}
+@keyframes talk{to{box-shadow:0 0 0 10px rgba(250,204,21,.18)}}
+#comm .body{display:flex;flex-direction:column;gap:2px}
+#comm .who{font-family:Inter,sans-serif;font-size:18px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--gold)}
+#comm .who:empty{display:none}
+#comm.p2{border-color:rgba(45,212,191,.45)}#comm.p2 .mic{background:#2dd4bf}#comm.p2 .who{color:#5eead4}
+#comm .t{font-family:"Noto Sans Devanagari",Inter,sans-serif;font-size:32px;font-weight:700;line-height:1.35}
+
+/* ---------- TV score strip */
+#strip{position:absolute;left:0;right:0;bottom:0;height:176px;z-index:5;display:flex;flex-direction:column}
+#bar{flex:1;display:flex;align-items:stretch;margin:0 36px;border-radius:16px 16px 0 0;overflow:hidden;background:linear-gradient(180deg,#14213d,#0a1226);border:1px solid rgba(148,163,184,.25);border-bottom:0;box-shadow:0 -10px 50px rgba(0,0,0,.5)}
+#team{width:470px;display:flex;align-items:center;gap:18px;padding:0 26px;background:linear-gradient(110deg,var(--tc) 0%,var(--tc) 78%,transparent 78.2%);position:relative}
+#team .badge{width:74px;height:74px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:22px;border:4px solid var(--ta);background:rgba(0,0,0,.25)}
+#team .sc{font-size:66px;font-weight:900;line-height:1;font-variant-numeric:tabular-nums;text-shadow:0 3px 12px rgba(0,0,0,.4)}
+#team .ov{font-size:22px;font-weight:800;opacity:.85;margin-top:2px}
+#team .sc.bump{animation:bump .55s cubic-bezier(.3,1.6,.5,1)}
+@keyframes bump{35%{transform:scale(1.12);color:var(--gold)}}
+.sep{width:1px;background:rgba(148,163,184,.22);margin:16px 0}
+#bats{width:500px;padding:14px 26px;display:flex;flex-direction:column;justify-content:center;gap:6px}
+.bt{display:flex;align-items:baseline;gap:10px;font-size:28px;font-weight:800}
+.bt .nm{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--muted)}
+.bt.on .nm{color:var(--ink)}.bt.on .nm::after{content:" *";color:var(--gold)}
+.bt .r{font-variant-numeric:tabular-nums}.bt .r small{font-size:20px;color:var(--muted);font-weight:700}
+#bowl{width:330px;padding:14px 24px;display:flex;flex-direction:column;justify-content:center}
+.lb{font-size:16px;font-weight:800;letter-spacing:.14em;color:var(--muted);text-transform:uppercase}
+#bowl .nm{font-size:27px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#bowl .f{font-size:24px;font-weight:800;color:var(--gold);font-variant-numeric:tabular-nums}
+#over{flex:1;padding:14px 24px;display:flex;flex-direction:column;justify-content:center}
+#over .bl{display:flex;gap:9px;margin-top:8px}
+.ball{width:48px;height:48px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:900;background:rgba(255,255,255,.1);border:2px solid rgba(148,163,184,.3);animation:pop .4s cubic-bezier(.3,1.6,.5,1)}
+.ball.W{background:var(--red);border-color:var(--red)}.ball.b4{background:#2563eb;border-color:#2563eb}.ball.b6{background:#9333ea;border-color:#9333ea}.ball.x{font-size:15px;color:var(--gold)}
+@keyframes pop{from{transform:scale(0)}}
+#tick{height:44px;margin:0 36px;background:var(--gold);color:#111;display:flex;align-items:center;gap:18px;padding:0 24px;font-size:22px;font-weight:800}
+#tick b{background:#111;color:var(--gold);padding:3px 12px;border-radius:5px;font-size:16px;letter-spacing:.12em}
+#status{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1}
+#rates{font-variant-numeric:tabular-nums;white-space:nowrap}
+
+/* ---------- full screens */
+.screen{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:28px;text-align:center;padding:0 160px 180px;z-index:4;background:rgba(3,6,13,.72);backdrop-filter:blur(6px)}
+.screen h1{font-size:110px;font-weight:900;line-height:1}
+.screen h2{font-size:46px;font-weight:800;color:var(--gold);letter-spacing:.08em}
+.screen p{font-size:32px;font-weight:700;color:var(--muted)}
+.vs{display:flex;align-items:center;gap:50px}.vs .v{font-size:86px;font-weight:900;color:var(--gold)}
+.vs .bd{width:170px;height:170px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:52px;font-weight:900}
+.inns{display:flex;gap:18px}.inns div{background:rgba(2,6,23,.8);border:1px solid rgba(148,163,184,.25);border-radius:12px;padding:10px 20px;font-size:28px;font-weight:800}
+body.m-soon #soon,body.m-break #brk,body.m-result #res{display:flex}
+#sound{position:absolute;right:44px;top:150px;background:var(--gold);color:#111;font-weight:900;font-size:22px;padding:12px 20px;border-radius:12px;cursor:pointer;display:none;z-index:9}
+
+/* field-only view, embedded in the stream page: no scoreboard, captions, screens or sound prompts */
+#top,#chase,#comm,#strip,#burst,#flash,.screen,#sound{display:none!important}
+body.m-soon #soon,body.m-break #brk,body.m-result #res{display:none!important}
+</style>
+</head>
+<body class="m-soon">
+<div id="stage">
+  <div id="cam"><div id="plane">
+    <svg viewBox="0 0 1800 1800" width="1800" height="1800">
+      <defs>
+        <pattern id="crowd" width="14" height="14" patternUnits="userSpaceOnUse">
+          <rect width="14" height="14" fill="#101a2e"/><circle cx="4" cy="4" r="3" fill="#33415c"/><circle cx="11" cy="10" r="3" fill="#24314d"/>
+        </pattern>
+        <pattern id="mow" width="120" height="1800" patternUnits="userSpaceOnUse"><rect width="60" height="1800" fill="#2f8f4e"/><rect x="60" width="60" height="1800" fill="#2a8547"/></pattern>
+        <radialGradient id="vig" cx="50%" cy="50%" r="50%"><stop offset="60%" stop-color="#000" stop-opacity="0"/><stop offset="100%" stop-color="#000" stop-opacity=".35"/></radialGradient>
+        <radialGradient id="lights" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#fff" stop-opacity=".12"/><stop offset="100%" stop-color="#fff" stop-opacity="0"/></radialGradient>
+        <path id="adring" d="M900,900 m-668,0 a668,668 0 1,1 1336,0 a668,668 0 1,1 -1336,0"/>
+      </defs>
+      <circle cx="900" cy="900" r="900" fill="url(#crowd)"/>
+      <circle cx="900" cy="900" r="900" fill="none" stroke="#070c18" stroke-width="40"/>
+      <circle cx="900" cy="900" r="780" fill="none" stroke="#0b1426" stroke-width="10"/>
+      <circle cx="900" cy="900" r="690" fill="#0d1b36"/>
+      <text font-family="Inter" font-weight="900" font-size="30" fill="#facc15" letter-spacing="10"><textPath href="#adring" id="adtext">LIVE CRICKET · HINDI COMMENTARY · </textPath></text>
+      <circle cx="900" cy="900" r="650" fill="url(#mow)"/>
+      <circle cx="900" cy="900" r="650" fill="url(#vig)"/>
+      <circle cx="900" cy="900" r="650" fill="url(#lights)"/>
+      <circle cx="900" cy="900" r="632" fill="none" stroke="#fff" stroke-width="6" opacity=".9"/>
+      <circle cx="900" cy="900" r="330" fill="none" stroke="#fff" stroke-width="3" stroke-dasharray="18 14" opacity=".45"/>
+      <rect x="880" y="796" width="40" height="208" rx="4" fill="#d9bd85"/>
+      <rect x="880" y="796" width="40" height="208" rx="4" fill="none" stroke="#c4a46a" stroke-width="2"/>
+      <line x1="866" x2="934" y1="814" y2="814" stroke="#fff" stroke-width="3"/>
+      <line x1="866" x2="934" y1="986" y2="986" stroke="#fff" stroke-width="3"/>
+      <line x1="880" x2="880" y1="800" y2="830" stroke="#fff" stroke-width="2"/><line x1="920" x2="920" y1="800" y2="830" stroke="#fff" stroke-width="2"/>
+      <line x1="880" x2="880" y1="970" y2="1000" stroke="#fff" stroke-width="2"/><line x1="920" x2="920" y1="970" y2="1000" stroke="#fff" stroke-width="2"/>
+      <path id="trail" d=""/>
+    </svg>
+  </div></div>
+
+  <div id="flash"></div>
+  <div id="burst"><span class="w"></span><span class="n"></span></div>
+
+  <div id="top"><div class="live"><i></i>LIVE</div><div class="tag" id="series"></div><div class="tag demo" id="demo" style="display:none">DEMO</div><div class="tag" id="handle">__HANDLE__</div></div>
+  <div id="chase"><div class="a"></div><div class="r"></div></div>
+  <div id="comm"><div class="mic">🎙</div><div class="body"><div class="who"></div><div class="t"></div></div></div>
+
+  <div id="soon" class="screen"><h2>STARTING SOON</h2><div class="vs" id="soonvs"></div><h1 id="soontitle"></h1><p id="soonstatus"></p></div>
+  <div id="brk" class="screen"><h2>BREAK</h2><h1 id="brkstatus"></h1><div class="inns" id="brkinn"></div><p id="brkmsg"></p></div>
+  <div id="res" class="screen"><h2>RESULT</h2><h1 id="resstatus"></h1><div class="inns" id="resinn"></div><p>Thanks for watching · Like &amp; Subscribe 🙏</p></div>
+
+  <div id="strip">
+    <div id="bar">
+      <div id="team"><div class="badge" id="tb"></div><div><div class="sc" id="sc">0/0</div><div class="ov" id="ov"></div></div></div>
+      <div id="bats"></div><div class="sep"></div>
+      <div id="bowl"></div><div class="sep"></div>
+      <div id="over"><div class="lb">This over</div><div class="bl"></div></div>
+    </div>
+    <div id="tick"><b>LIVE</b><span id="status">Connecting…</span><span id="rates"></span></div>
+  </div>
+  <div id="sound" onclick="unlock()">🔊 Click to enable sound (not needed in OBS)</div>
+</div>
+<script>
+const COLORS={IND:["#1d4ed8","#ff9933"],NZ:["#111111","#d1d5db"],AUS:["#ca8a04","#166534"],ENG:["#1e3a8a","#dc2626"],PAK:["#166534","#e5e7eb"],SA:["#15803d","#facc15"],RSA:["#15803d","#facc15"],SL:["#1e40af","#facc15"],BAN:["#047857","#dc2626"],AFG:["#1d4ed8","#dc2626"],WI:["#7f1d1d","#facc15"],IRE:["#15803d","#e5e7eb"],ZIM:["#b91c1c","#facc15"]};
+const col=c=>COLORS[c]||["#334155","#94a3b8"];
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+function fit(){const k=Math.min(innerWidth/1920,innerHeight/1080),st=$("#stage");st.style.transform=`scale(${k})`;st.style.left=(innerWidth-1920*k)/2+"px";st.style.top=(innerHeight-1080*k)/2+"px"}
+addEventListener("resize",fit);fit();
+
+/* ================= ground + players (plane coords: centre 900,900; striker far end y=814, bowler end y=986) */
+const plane=$("#plane");
+const STRIKE={x:912,y:806},NON={x:888,y:996},STUMP_FAR={x:900,y:810},STUMP_NEAR={x:900,y:990};
+// right-hander, camera behind the bowler: off side = screen left
+const FIELD={keeper:[900,735],slip1:[860,742],slip2:[828,752],gully:[770,790],point:[600,830],cover:[620,1060],midoff:[800,1250],midon:[1010,1250],midwicket:[1220,1030],squareleg:[1230,810],fineleg:[1120,420]};
+function make(cls,html){const d=document.createElement("div");d.className="p "+cls;d.innerHTML=html;plane.appendChild(d);return d}
+function place(el,x,y,z=0){el._x=x;el._y=y;el.style.transform=`translate3d(${x}px,${y}px,${z}px)`}
+function figure(bat){return `<div class="shadow"></div><div class="fig"><div class="b"></div><div class="h"></div>${bat?'<div class="bat"></div>':""}</div>`}
+const fielders={};for(const k in FIELD){fielders[k]=make("fd",figure(false));place(fielders[k],...FIELD[k])}
+const bowler=make("bw",figure(false));place(bowler,906,1110);
+const striker=make("bt",figure(true));place(striker,STRIKE.x,STRIKE.y);
+const nonstriker=make("bt",figure(true));place(nonstriker,NON.x,NON.y);
+const umpire=make("ump",figure(false));place(umpire,900,1050);umpire.style.setProperty("--c","#f8fafc");umpire.style.setProperty("--a","#1f2937");
+const sFar=make("st",'<div class="stumps"><i></i><i></i><i></i></div>');place(sFar,STUMP_FAR.x,STUMP_FAR.y);
+const sNear=make("st",'<div class="stumps"><i></i><i></i><i></i></div>');place(sNear,STUMP_NEAR.x,STUMP_NEAR.y);
+const ballShadow=make("bs",'<div class="shadow" style="width:16px;height:8px;left:-8px;top:-4px"></div>');
+const ball=make("",'<div class="s"></div>');ball.id="ball";
+function setBall(x,y,z){place(ball,x,y,z);place(ballShadow,x,y,0);ball.style.opacity=ballShadow.style.opacity=1;ballShadow.firstChild.style.transform=`scale(${Math.max(.4,1-z/500)})`}
+function hideBall(){ball.style.opacity=ballShadow.style.opacity=0}
+hideBall();
+function colourTeams(bat,bowl){const [bc,ba]=col(bat),[fc,fa]=col(bowl);
+  for(const el of [striker,nonstriker]){el.style.setProperty("--c",bc);el.style.setProperty("--a",ba)}
+  for(const el of [...Object.values(fielders),bowler]){el.style.setProperty("--c",fc);el.style.setProperty("--a",fa)}}
+colourTeams("IND","AUS");
+
+const ease=t=>t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2;
+function tween(ms,fn,easing=t=>t){return new Promise(res=>{const t0=performance.now();function f(now){const t=Math.min(1,(now-t0)/ms);fn(easing(t));t<1?requestAnimationFrame(f):res()}requestAnimationFrame(f)})}
+function move(el,x,y,ms,e=ease){const x0=el._x,y0=el._y;return tween(ms,t=>place(el,x0+(x-x0)*t,y0+(y-y0)*t),e)}
+let trailPts=[];
+function trail(x,y){trailPts.push(`${x.toFixed(0)},${y.toFixed(0)}`);$("#trail").setAttribute("d","M"+trailPts.join(" L"))}
+function fly(a,b,ms,peak=0,mark=true){return tween(ms,t=>{const x=a[0]+(b[0]-a[0])*t,y=a[1]+(b[1]-a[1])*t,z=(a[2]||0)*(1-t)+(b[2]||0)*t+peak*4*t*(1-t);setBall(x,y,z);if(mark)trail(x,y)})}
+function nearest(x,y,skip=[]){let best=null,d=1e9;for(const k in fielders){if(skip.includes(k))continue;const f=fielders[k],dd=(f._x-x)**2+(f._y-y)**2;if(dd<d){d=dd;best=k}}return best}
+const rnd=(a,b)=>a+Math.random()*(b-a);
+const polar=(ang,r)=>[900+Math.cos(ang)*r,900+Math.sin(ang)*r];
+function setZoom(z){plane.style.setProperty("--zoom",z)}
+// where the commentary says the ball went: an angle from the striker (0 = square leg, pi/2 = straight, pi = point)
+function ropeDist(a,R=632){const dx=Math.cos(a),dy=Math.sin(a),sx=STRIKE.x-900,sy=STRIKE.y-900,b=dx*sx+dy*sy;return -b+Math.sqrt(b*b-(sx*sx+sy*sy-R*R))}
+function along(a,r){return [STRIKE.x+Math.cos(a)*r,STRIKE.y+Math.sin(a)*r]}
+function aimed(dir,kind){
+  if(!dir)return null;
+  if(dir.pos&&fielders[dir.pos]){const f=fielders[dir.pos];return {p:[f._x+rnd(-8,8),f._y+rnd(-8,8)],k:dir.pos}}
+  if(dir.angle==null)return null;
+  const a=dir.angle+rnd(-.07,.07),L=ropeDist(a);
+  const r=kind==="four"?L:kind==="six"?L+rnd(110,190):kind==="dot"?Math.min(150,L*.3):dir.deep?L-rnd(40,90):Math.min(L*.55,rnd(170,260));
+  return {p:along(a,r)};
+}
+
+async function resetField(){
+  hideBall();trailPts=[];$("#trail").setAttribute("d","");$("#trail").style.opacity=0;
+  sFar.firstChild.classList.remove("fly");sNear.firstChild.classList.remove("fly");
+  for(const k in fielders){fielders[k].querySelector(".fig").classList.remove("hl")}
+  await Promise.all([...Object.keys(FIELD).map(k=>move(fielders[k],...FIELD[k],700)),move(bowler,906,1110,700),move(striker,STRIKE.x,STRIKE.y,500),move(nonstriker,NON.x,NON.y,500)]);
+  setZoom(1);
+}
+
+/* one delivery, acted out from the outcome in the feed (the shot's direction is illustrative) */
+async function deliver(e){
+  const b=e.ball||{},det=String(b.details||"").toLowerCase(),runs=b.runs||0,ext=b.extras||null;
+  await resetField();
+  $("#trail").style.opacity=.85;
+  await move(bowler,904,1000,900,t=>t);                                    // run-up
+  const wide=!!(ext&&("wide" in ext));
+  const pitchY=rnd(870,900),release=[903,992,95],bounce=[wide?862:rnd(898,910),pitchY,0],bat=[wide?850:STRIKE.x-6,STRIKE.y+10,28];
+  move(bowler,902,960,600);
+  await fly(release,bounce,300,10);
+  if(wide){await fly(bounce,[FIELD.keeper[0],FIELD.keeper[1]+6,30],420,10);return {}}
+  await fly(bounce,bat,220,8);
+  const kind=e.kind;
+  if(kind==="four"||kind==="six")play("/static/bat_hit.mp3?v=2",1);  // crack of the bat on boundaries
+  if(kind==="wicket"){
+    if(/bowled/.test(det)){await fly(bat,[STUMP_FAR.x,STUMP_FAR.y,10],160,0);sFar.firstChild.classList.add("fly");return {word:"BOWLED!"}}
+    if(/lbw/.test(det)){await fly(bat,[bat[0]+6,bat[1]+18,4],200,6);return {word:"LBW!"}}
+    if(/stumped/.test(det)){await fly(bat,[FIELD.keeper[0],FIELD.keeper[1],30],300,10);sFar.firstChild.classList.add("fly");return {word:"STUMPED!"}}
+    if(/run out/.test(det)){const p=polar(rnd(-2.6,-0.5),rnd(220,330)),k=nearest(...p);move(fielders[k],...p,600);await fly(bat,[...p,0],700,20);move(striker,NON.x+14,NON.y-80,800);
+      await fly([...p,10],[STUMP_NEAR.x,STUMP_NEAR.y,20],420,30);sNear.firstChild.classList.add("fly");return {word:"RUN OUT!"}}
+    // caught: where the commentary says, else an edge to the cordon or a skier to the deep
+    const aim=aimed(e.dir,"catch");let cordon,k,f,spot;
+    if(aim){spot=aim.p;k=aim.k||nearest(...spot);f=fielders[k];cordon=["keeper","slip1","slip2","gully"].includes(k)||!(e.dir&&e.dir.deep)&&Math.hypot(spot[0]-STRIKE.x,spot[1]-STRIKE.y)<200}
+    else{cordon=Math.random()<.5;const keys=cordon?["keeper","slip1","slip2","gully"]:["cover","midoff","midon","midwicket","squareleg","fineleg","point"];
+      k=keys[Math.floor(Math.random()*keys.length)];f=fielders[k];spot=cordon?[f._x,f._y]:[f._x+rnd(-60,60),f._y+rnd(-60,60)]}
+    if(!cordon)setZoom(.9);
+    const run=move(f,...spot,cordon?250:1000);await fly(bat,[...spot,40],cordon?350:1300,cordon?20:420);await run;
+    f.querySelector(".fig").classList.add("hl");return {word:"CAUGHT!"}
+  }
+  if(kind==="six"){setZoom(.86);const p=(aimed(e.dir,"six")||{}).p||polar(rnd(0,Math.PI*2),rnd(740,840));await fly(bat,[...p,40],1500,520);return {}}
+  if(kind==="four"){const p=(aimed(e.dir,"four")||{}).p||polar(rnd(0,Math.PI*2),632),k=nearest(...p),f=fielders[k];setZoom(.92);
+    move(f,f._x+(p[0]-f._x)*.6,f._y+(p[1]-f._y)*.6,1000);
+    await fly(bat,[...p,0],1100,30);return {}}
+  if(runs>0||ext){ // runs: into the field, the nearest fielder chases, the batters run
+    const p=(aimed(e.dir,"runs")||{}).p||polar(rnd(0,Math.PI*2),rnd(200,470)),k=nearest(...p);
+    const chase=move(fielders[k],...p,900);
+    const hit=fly(bat,[...p,0],800,40);
+    const n=Math.max(1,runs);
+    const running=(async()=>{for(let i=0;i<n;i++){await Promise.all([move(striker,...(i%2?[STRIKE.x,STRIKE.y]:[NON.x+14,NON.y-6]),620),move(nonstriker,...(i%2?[NON.x,NON.y]:[STRIKE.x-14,STRIKE.y+6]),620)])}})();
+    await hit;await chase;await fly([...p,0],[FIELD.keeper[0],FIELD.keeper[1],20],520,60,false);await running;
+    return {}
+  }
+  // dot: defended, or left to the keeper
+  const dp=aimed(e.dir,"dot");
+  if(dp){const k=nearest(...dp.p),f=fielders[k];await fly(bat,[...dp.p,0],600,10);if(Math.hypot(f._x-dp.p[0],f._y-dp.p[1])<260)await move(f,...dp.p,500)}
+  else if(Math.random()<.5)await fly(bat,[bat[0]+rnd(-20,20),bat[1]+rnd(40,90),0],500,6);
+  else await fly(bat,[FIELD.keeper[0],FIELD.keeper[1]+6,30],300,6);
+  return {}
+}
+
+/* ================= scoreboard */
+let S=null,lastRuns=null;
+function inns(st){return (st.innings||[]).map(i=>`<div>${esc(i.team)} ${i.runs}${i.wickets<10?"/"+i.wickets:""} <span style="color:var(--muted)">(${esc(i.overs)})</span></div>`).join("")}
+function badgeBig(code){const [c,a]=col(code);return `<div class="bd" style="background:${c};border:8px solid ${a}">${esc(code)}</div>`}
+function render(st){
+  S=st;document.body.className="m-"+(st.mode||"live");
+  crowdBase=st.mode==="live"?.5:.15;if(!crowd.paused&&!busy)crowdTo(crowdBase,1500);startCrowd();
+  $("#series").textContent=[st.title,st.format||st.desc].filter(Boolean).join(" · ");
+  $("#demo").style.display=st.demo?"":"none";
+  $("#status").textContent=st.message||st.status||"";
+  const codes=Object.keys(st.teams||{});
+  $("#soonvs").innerHTML=codes.length===2?badgeBig(codes[0])+'<div class="v">VS</div>'+badgeBig(codes[1]):"";
+  $("#soontitle").textContent=st.title||"";$("#soonstatus").textContent=st.message||st.status||"";
+  $("#brkstatus").textContent=st.status||"Break";$("#brkmsg").textContent=st.message||"";$("#brkinn").innerHTML=inns(st);
+  $("#resstatus").textContent=st.status||"";$("#resinn").innerHTML=inns(st);
+  if(!st.score)return;
+  colourTeams(st.batting,codes.find(c=>c!==st.batting)||"");
+  const [c,a]=col(st.batting);const tm=$("#team");tm.style.setProperty("--tc",c);tm.style.setProperty("--ta",a);
+  $("#tb").textContent=st.batting||"";
+  const sc=$("#sc");sc.textContent=`${st.score.runs}/${st.score.wickets}`;
+  if(lastRuns!==null&&st.score.runs!==lastRuns){sc.classList.remove("bump");void sc.offsetWidth;sc.classList.add("bump")}
+  lastRuns=st.score.runs;
+  $("#ov").textContent=`${st.score.overs} overs${st.crr&&st.crr!=="unknown"?" · CRR "+st.crr:""}`;
+  $("#bats").innerHTML=(st.batsmen||[]).slice(0,2).map(p=>`<div class="bt${p.is_striker?" on":""}"><span class="nm">${esc(p.name)}</span><span class="r">${esc(p.score)} <small>(${esc(p.balls)})</small></span></div>`).join("");
+  const b=(st.bowlers||[])[0];
+  $("#bowl").innerHTML=b?`<div class="lb">Bowling</div><div class="nm">${esc(b.name)}</div><div class="f">${esc(b.wicket)}-${esc(b.runs)} <span style="color:var(--muted);font-size:18px">(${esc(b.overs??"")})</span></div>`:"";
+  const bl=$("#over .bl"),cur=st.thisOver||[];
+  if(bl.children.length>cur.length)bl.innerHTML="";
+  for(let i=bl.children.length;i<cur.length;i++){const d=cur[i],el=document.createElement("div");
+    el.className="ball "+(d==="W"?"W":d==="4"?"b4":d==="6"?"b6":/^\d$/.test(d)?"":"x");el.textContent=d==="0"?"•":d;bl.appendChild(el)}
+  const ch=$("#chase");
+  if(st.need&&st.target){const m=(st.status||"").match(/(\d+)\s+balls?/);ch.style.display="block";
+    ch.querySelector(".a").innerHTML=`Need <b>${st.need}</b>${m?` off <b>${m[1]}</b>`:""}`;
+    ch.querySelector(".r").textContent=`Target ${st.target}${st.rrr?" · RRR "+Number(st.rrr).toFixed(2):""}`}else ch.style.display="none";
+  $("#rates").textContent=(st.innings||[]).slice(0,-1).map(i=>`${i.team} ${i.runs}${i.wickets<10?"/"+i.wickets:""}`).join(" · ");
+}
+
+/* ================= events: act out the ball, then the word + the voice */
+const WORD={four:["FOUR!","#3b82f6"],six:["SIX!","#a855f7"],wicket:["WICKET!","#ef4444"],innings:["INNINGS BREAK","#facc15"],result:["MATCH OVER","#facc15"]};
+const SFX={four:"ding",six:"whoosh",wicket:"pop",milestone:"ding",result:"ding"};
+const queue=[];let busy=false;
+const crowd=new Audio("/crowd");crowd.loop=true;crowd.volume=0;let crowdBase=.5;
+function crowdTo(v,ms){const v0=crowd.volume;return tween(ms,t=>{crowd.volume=Math.max(0,Math.min(1,v0+(v-v0)*t))})}
+function startCrowd(){if(!crowd.paused)return;crowd.play().then(()=>crowdTo(crowdBase,2000)).catch(()=>{$("#sound").style.display="block"})}
+async function roar(level,hold){startCrowd();await crowdTo(level,350);await sleep(hold);await crowdTo(crowdBase,2500)}
+function play(src,vol=1){return new Promise(res=>{const a=new Audio(src);a.volume=vol;a.onended=res;a.onerror=res;a.play().catch(()=>{$("#sound").style.display="block";res()})})}
+function unlock(){$("#sound").style.display="none";startCrowd();new Audio("/sfx/click.wav").play().catch(()=>{})}
+function burst(word,colr,sub,shake){const b=$("#burst");b.style.setProperty("--c",colr);b.querySelector(".w").textContent=word;
+  const n=b.querySelector(".n");n.textContent=sub||"";n.style.display=sub?"":"none";b.className="";void b.offsetWidth;b.className="on"+(shake?" shake":"");
+  const f=$("#flash");f.style.setProperty("--c",colr);f.className="";void f.offsetWidth;f.className="on"}
+async function say(e){if(!e.text)return;const c=$("#comm");c.querySelector(".t").textContent=e.text;
+  c.classList.toggle("p2",e.role==="expert");  // no name shown; the colour tells the two voices apartc.classList.add("on","talk");
+  if(e.audio&&!(S&&S.muted))await play("/audio/"+e.audio);else await sleep(Math.max(2200,e.text.length*65));
+  c.classList.remove("talk");setTimeout(()=>{if(!busy&&!queue.length)c.classList.remove("on")},2200)}
+async function next(){
+  if(busy||!queue.length)return;busy=true;const e=queue.shift();
+  try{
+    let act={};
+    // the commentator starts talking as the ball is bowled, like a real broadcast
+    const talking=say(e);
+    if(e.ball&&S&&S.mode==="live")act=await deliver(e);
+    flushState();  // the score strip changes once the ball has reached its spot, not before
+    let [w,c]=WORD[e.kind]||[];
+    if(e.kind==="wicket"&&act.word)w=act.word;
+    if(e.kind==="milestone"){w=e.mark===50?"FIFTY!":e.mark===100?"HUNDRED!":e.mark+"!";c="#facc15"}
+    if(w){const sub=e.kind==="milestone"?e.name:e.ball?e.ball.batsman+(e.kind==="wicket"?` · b ${e.ball.bowler}`:""):(e.status||"");burst(w,c,sub,e.kind==="wicket")}
+    if(SFX[e.kind])play("/sfx/"+SFX[e.kind]+".wav",.7);
+    if(e.kind==="six"||e.kind==="wicket"||e.kind==="milestone"){roar(.9,1800);play("/static/cheer_big.mp3?v=2",1)}
+    else if(e.kind==="four"){roar(.75,1200);play("/static/cheer_small.mp3?v=2",.9)}
+    await Promise.all([talking,sleep(w?2400:150)]);
+  }catch(err){console.error(err)}
+  busy=false;if(!queue.some(q=>q.ball))flushState();next();
+}
+// hold score updates while a ball is waiting to be acted out, so the strip never gives the result away early
+let pendingSt=null,stTimer=null;
+function flushState(){if(pendingSt){const st=pendingSt;pendingSt=null;render(st)}}
+function onState(st){pendingSt=st;clearTimeout(stTimer);
+  stTimer=setTimeout(()=>{if(!(busy||queue.some(q=>q.ball))||st.mode!=="live")flushState()},400)}
+function onEvent(d){if(d.ball||d.text||WORD[d.kind]){queue.push(d);
+  while(queue.length>6){const i=queue.findIndex(q=>!q.ball&&!WORD[q.kind]);queue.splice(i>=0?i:0,1)}next()}}
+function connect(){const es=new EventSource("/api/events");
+  es.onmessage=m=>{const d=JSON.parse(m.data);if(d.type==="state")onState(d.state);else if(d.type==="event")onEvent(d)};
+  es.onerror=()=>{$("#status").textContent="Reconnecting…"}}
+const H=$("#handle").textContent.trim();if(!H)$("#handle").style.display="none";
+$("#adtext").textContent=("LIVE CRICKET · HINDI COMMENTARY · "+(H?H+" · ":"")).repeat(7);
+// field-only: silent, driven by the stream page with postMessage
+crowd.play=()=>Promise.resolve();crowd.pause();
+play=()=>Promise.resolve();startCrowd=()=>{};
+let running=Promise.resolve();
+addEventListener("message",ev=>{const d=ev.data||{};
+  if(d.type==="state"&&d.state){try{const st={...d.state,mode:"live"};S=st;
+    const codes=Object.keys(st.teams||{});colourTeams(st.batting,codes.find(c=>c!==st.batting)||"")}catch(e){console.error(e)}}
+  if(d.type==="ball"&&d.e){running=running.then(async()=>{
+    try{S=S||{mode:"live"};const act=await deliver(d.e);parent.postMessage({type:"field",word:act&&act.word,id:d.id},"*");
+      await sleep(900);await resetField()}catch(e){console.error(e);parent.postMessage({type:"field",id:d.id},"*")}})}
+});
+parent.postMessage({type:"fieldready"},"*");
+</script>
+</body>
+</html>

@@ -1,0 +1,754 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VideoLab Animations</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@800&family=Bebas+Neue&family=Roboto:wght@900&family=Lato:wght@900&family=Quicksand:wght@700&family=Cutive+Mono&display=swap" rel="stylesheet">
+<script>(function(){var p=localStorage.getItem("theme")||"auto";var d=p==="dark"||(p==="auto"&&matchMedia("(prefers-color-scheme: dark)").matches);document.documentElement.dataset.theme=d?"dark":"light";})();</script>
+<style>
+  :root { --paper:#f4f3ed; --surface:#fffefa; --soft:#f7f8f4; --ink:#202820; --muted:#70786e; --line:#d9ddd3; --line-soft:#e8eae3; --green:#276b52; --green-dark:#1e523f;
+    --green-tint:#eef4ed; --green-line:#cfe0d2; --orange:#c56747; --orange-tint:#fbeee8; --danger:#a3412a; --grid:#253c2b08; --track:#e8e9e2; --hover:#f5f7f1;
+    --shadow:#20282014; --overlay:#20282066; --btn:#276b52; --btn-hover:#1e523f; --focus:#276b521a;
+    --mono:"DM Mono", ui-monospace, Menlo, monospace; --sans:"DM Sans", -apple-system, BlinkMacSystemFont, sans-serif; color-scheme:light; }
+  :root[data-theme=dark] { --paper:#121714; --surface:#1a201c; --soft:#1f2621; --ink:#e6eae2; --muted:#959d91; --line:#2d3630; --line-soft:#252d27; --green:#5bb08f; --green-dark:#8fd1b4;
+    --green-tint:#1c2e25; --green-line:#2e4d3e; --orange:#e28a6c; --orange-tint:#35231d; --danger:#e88468; --grid:#ffffff07; --track:#232a25; --hover:#232b25; --shadow:#00000040;
+    --overlay:#00000088; --btn:#2f7d60; --btn-hover:#38906f; --focus:#5bb08f26; color-scheme:dark; }
+  * { box-sizing:border-box; }
+  body { margin:0; color:var(--ink); font:14px/1.5 var(--sans); background-color:var(--paper); -webkit-font-smoothing:antialiased;
+    background-image:linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px); background-size:22px 22px; }
+  button, input, select, textarea { font:inherit; color:inherit; }
+  svg.i { width:14px; height:14px; flex:none; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+  .eyebrow { margin:0; color:var(--muted); font:500 10px var(--mono); letter-spacing:.08em; text-transform:uppercase; }
+  h1 { margin:0; font-size:20px; letter-spacing:-.01em; }
+  h3 { margin:0 0 10px; }
+
+  .top { position:sticky; top:0; z-index:5; display:flex; align-items:center; gap:12px; flex-wrap:wrap; padding:12px 18px; border-bottom:1px solid var(--line);
+    background:color-mix(in srgb, var(--paper) 92%, transparent); backdrop-filter:blur(6px); }
+  .top .grow { flex:1; }
+  .status { color:var(--muted); font:11px var(--mono); }
+  .status.err { color:var(--danger); }
+
+  .btn, .btn2, .ghost { min-height:32px; display:inline-flex; align-items:center; gap:7px; padding:0 13px; border-radius:4px; cursor:pointer; font-size:13px; font-weight:600; white-space:nowrap; }
+  .btn { border:1px solid var(--btn); background:var(--btn); color:#fff; } .btn:hover { background:var(--btn-hover); }
+  .btn:disabled { opacity:.45; cursor:not-allowed; }
+  .btn2 { border:1px solid var(--line); background:var(--surface); } .btn2:hover { border-color:var(--green); color:var(--green-dark); }
+  .ghost { border:1px solid transparent; background:none; color:var(--muted); padding:0 7px; min-height:28px; } .ghost:hover { color:var(--ink); background:var(--hover); }
+  .ghost.danger:hover { color:var(--danger); }
+  select, input[type=text], input[type=number], textarea { border:1px solid var(--line); border-radius:4px; background:var(--surface); padding:7px 9px; width:100%; }
+  select:focus, input:focus, textarea:focus { outline:none; border-color:var(--green); box-shadow:0 0 0 3px var(--focus); }
+  textarea { resize:vertical; min-height:64px; line-height:1.45; }
+  textarea.mono { font:12.5px/1.5 var(--mono); }
+  label.f { display:block; margin:10px 0 4px; color:var(--muted); font:500 10px var(--mono); letter-spacing:.06em; text-transform:uppercase; }
+  .hint { color:var(--muted); font-size:12px; margin:4px 0 0; }
+
+  .layout { --lc:minmax(330px, 400px); --rc:290px; display:grid; grid-template-columns:var(--lc) minmax(0, 1fr) var(--rc); gap:16px; padding:16px 18px 40px; align-items:start; }
+  @media (max-width:1180px) { .layout { --lc:minmax(300px, 380px); grid-template-columns:var(--lc) minmax(0, 1fr); } .look { grid-column:1 / -1; } }
+  @media (max-width:820px) { .layout { grid-template-columns:1fr; } }
+  .panel { background:var(--surface); border:1px solid var(--line); border-radius:6px; padding:14px; }
+  .panel + .panel { margin-top:14px; }
+  .phead { display:flex; align-items:center; justify-content:space-between; margin-bottom:10px; }
+
+  /* parts */
+  .part { border:1px solid var(--line); border-radius:5px; background:var(--soft); margin-bottom:8px; }
+  .part.on { border-color:var(--green); background:var(--surface); box-shadow:0 0 0 3px var(--focus); }
+  .phd { display:flex; align-items:center; gap:10px; padding:8px; cursor:pointer; }
+  .num { width:22px; height:22px; flex:none; display:grid; place-items:center; border-radius:3px; background:var(--track); font:500 11px var(--mono); color:var(--muted); }
+  .part.on .num { background:var(--btn); color:#fff; }
+  .thumb { width:72px; height:40px; flex:none; border-radius:3px; object-fit:cover; background:var(--track); border:1px solid var(--line-soft); }
+  .pmeta { min-width:0; flex:1; }
+  .pmeta b { display:block; font-size:12.5px; }
+  .pmeta span { display:block; color:var(--muted); font-size:12px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .chev { flex:none; width:16px; height:16px; color:var(--muted); transition:transform .15s; }
+  .part.open .chev { transform:rotate(180deg); }
+  /* whole Parts panel collapsed to a slim rail of part numbers */
+  .layout.narrow { --lc:64px; }
+  .layout.rnarrow { --rc:64px; }
+  .layout.rnarrow #lookfull { display:none; }
+  #lookrail { display:none; }
+  .layout.rnarrow #lookrail { display:flex; flex-direction:column; align-items:center; gap:10px; padding:10px 6px; }
+  #lookrail .vlabel { writing-mode:vertical-rl; transform:rotate(180deg); font:500 11px var(--mono); letter-spacing:.08em; text-transform:uppercase; color:var(--muted); cursor:pointer; }
+  .layout.narrow #partsfull { display:none; }
+  #partsrail { display:none; }
+  .layout.narrow #partsrail { display:flex; flex-direction:column; align-items:center; gap:6px; }
+  #partsrail .num { width:34px; height:34px; font-size:13px; cursor:pointer; border:0; }
+  #partsrail .num.on { background:var(--btn); color:#fff; }
+  .layout.narrow .panel.partsp { padding:10px 6px; }
+  .pact { display:flex; gap:0; }
+  .pbody { padding:2px 12px 12px; border-top:1px solid var(--line-soft); }
+  .scr { margin-top:12px; padding:10px; border:1px solid var(--line); border-radius:4px; background:var(--soft); }
+  .scr video { width:100%; border-radius:8px; box-shadow:0 8px 24px rgba(0,0,0,.18); background:#000; display:block; margin:6px 0 8px; }
+  .scr .row { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+  .scr .row select { flex:1; min-width:140px; }
+  .scr .two { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  .tplrow { display:flex; align-items:center; gap:10px; margin-top:10px; padding:8px; border:1px dashed var(--line); border-radius:4px; }
+  .tplrow img { width:96px; height:54px; border-radius:3px; object-fit:cover; }
+  .tplrow div { flex:1; min-width:0; } .tplrow b { display:block; font-size:13px; } .tplrow small { color:var(--muted); }
+  .said { display:flex; flex-wrap:wrap; gap:5px; margin-top:6px; }
+  .said span { font:11px var(--mono); padding:1px 7px; border-radius:9px; border:1px solid var(--line); color:var(--muted); }
+  .said span.ok { border-color:var(--green-line); background:var(--green-tint); color:var(--green-dark); }
+  .add { width:100%; justify-content:center; border-style:dashed; }
+
+  /* preview */
+  .stage { position:sticky; top:70px; }
+  /* the preview never gets taller than the window (it would be cut off at the bottom): width capped from the height, centred */
+  .pv { width:100%; max-width:calc((100vh - 70px - 210px) * 16 / 9); min-width:min(100%, 420px); margin:0 auto; }
+  #player { background:#0b0f0c; border-radius:6px; min-height:120px; }
+  .tl { display:flex; gap:2px; margin-top:10px; height:34px; }
+  .tl button { min-width:6px; border:0; border-radius:3px; background:var(--track); color:var(--muted); font:500 10px var(--mono); cursor:pointer; overflow:hidden; white-space:nowrap; padding:0 4px; }
+  .tl button.on { background:var(--btn); color:#fff; }
+  .tl button:hover { background:var(--green-line); color:var(--ink); }
+  .note { display:flex; gap:8px; align-items:flex-start; margin-top:10px; padding:9px 11px; border-radius:4px; background:var(--orange-tint); color:var(--ink); font-size:12.5px; }
+  .note.good { background:var(--green-tint); }
+
+  /* look */
+  .styles { display:grid; grid-template-columns:1fr 1fr 1fr; gap:6px; }
+  .styles button { padding:0; border:2px solid var(--line); border-radius:5px; background:var(--soft); cursor:pointer; overflow:hidden; }
+  .styles button.on { border-color:var(--green); }
+  .styles img { display:block; width:100%; aspect-ratio:16/9; object-fit:cover; }
+  .styles span { display:block; padding:3px 0 4px; font-size:11.5px; font-weight:600; }
+  .colors { display:flex; gap:8px; }
+  .fonts { display:grid; grid-template-columns:1fr 1fr; gap:5px; max-height:260px; overflow:auto; padding:2px; }
+  .fonts button { min-height:38px; border:1px solid var(--line); border-radius:4px; background:var(--soft); cursor:pointer; font-size:17px; line-height:1.1; padding:4px 6px; }
+  .fonts button:hover { border-color:var(--green); }
+  .fonts button.on { border-color:var(--green); background:var(--green-tint); box-shadow:0 0 0 2px var(--focus); }
+  .fonts button.def { font:600 12px var(--sans); }
+  @font-face { font-family:vl-proxima; src:url(/ui/fonts/proxima-900.otf); }
+  .fonts .grp { grid-column:1 / -1; margin:6px 0 0; color:var(--muted); font:500 10px var(--mono); letter-spacing:.06em; text-transform:uppercase; }
+  .colors input { width:42px; height:30px; padding:2px; border:1px solid var(--line); border-radius:4px; background:var(--surface); cursor:pointer; }
+  .row { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-top:10px; }
+  .switch { position:relative; width:36px; height:20px; flex:none; }
+  .switch input { opacity:0; width:0; height:0; }
+  .switch span { position:absolute; inset:0; background:var(--track); border:1px solid var(--line); border-radius:10px; transition:.15s; cursor:pointer; }
+  .switch span::after { content:""; position:absolute; top:2px; left:2px; width:14px; height:14px; border-radius:50%; background:#fff; box-shadow:0 1px 2px var(--shadow); transition:.15s; }
+  .switch input:checked + span { background:var(--btn); border-color:var(--btn); }
+  .switch input:checked + span::after { left:18px; }
+  input[type=range] { width:100%; accent-color:var(--green); }
+
+  /* dialogs */
+  .ov { position:fixed; inset:0; z-index:20; background:var(--overlay); display:grid; place-items:center; padding:18px; }
+  .dlg { width:min(560px, 100%); max-height:88vh; overflow:auto; background:var(--surface); border:1px solid var(--line); border-radius:8px; padding:18px; box-shadow:0 20px 60px var(--shadow); }
+  .dlg.wide { width:min(1020px, 100%); }
+  .dlg .acts { display:flex; justify-content:flex-end; gap:8px; margin-top:16px; }
+  .gallery { display:grid; grid-template-columns:repeat(auto-fill, minmax(210px, 1fr)); gap:10px; margin-top:12px; }
+  .gallery button { text-align:left; padding:0; border:1px solid var(--line); border-radius:6px; background:var(--soft); cursor:pointer; overflow:hidden; }
+  .gallery button:hover { border-color:var(--green); box-shadow:0 0 0 3px var(--focus); }
+  .gallery img { display:block; width:100%; aspect-ratio:16/9; object-fit:cover; }
+  .gallery div { padding:8px 10px 10px; } .gallery b { display:block; font-size:13px; } .gallery small { color:var(--muted); font-size:12px; line-height:1.35; display:block; }
+  .tabs { display:inline-flex; gap:3px; padding:3px; border:1px solid var(--line); border-radius:4px; background:var(--track); }
+  .tabs button { border:0; background:none; padding:3px 10px; border-radius:3px; font-size:12px; font-weight:600; color:var(--muted); cursor:pointer; }
+  .tabs button.on { background:var(--surface); color:var(--green-dark); box-shadow:0 1px 2px var(--shadow); }
+  .script p { margin:0 0 12px; } .script b { font:500 10px var(--mono); letter-spacing:.06em; color:var(--muted); text-transform:uppercase; display:block; }
+  .toast { position:fixed; left:50%; bottom:22px; transform:translateX(-50%); z-index:30; background:var(--ink); color:var(--paper); padding:9px 14px; border-radius:5px; font-size:13px; box-shadow:0 10px 30px var(--shadow); }
+  .empty { padding:40px 20px; text-align:center; color:var(--muted); }
+  .hidden { display:none !important; }
+</style>
+</head>
+<body>
+<div class="top">
+  <div><p class="eyebrow">Tech · templates</p><h1>Animations</h1></div>
+  <div style="width:280px"><select id="vsel" aria-label="Video"></select></div>
+  <button class="btn2" id="newv" type="button"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>New video</button>
+  <span class="grow"></span>
+  <span class="status" id="status"></span>
+  <button class="btn2" id="scriptb" type="button"><svg class="i" viewBox="0 0 24 24"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/></svg>Recording script</button>
+  <label class="btn2" for="voicef"><svg class="i" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span id="voicel">Upload voice</span></label>
+  <input type="file" id="voicef" accept="audio/*,.m4a,.mp3,.wav" class="hidden">
+  <button class="btn" id="makeb" type="button"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m10 9 5 3-5 3z"/></svg>Make video</button>
+</div>
+
+<div class="layout" id="app">
+  <section>
+    <div class="panel partsp">
+      <div id="partsfull">
+        <div class="phead"><div><p class="eyebrow">Parts</p><h3 style="margin:2px 0 0">What happens on screen</h3></div>
+          <button class="ghost" id="pcol" type="button" title="Collapse the parts panel"><svg class="i" viewBox="0 0 24 24"><path d="m11 17-5-5 5-5M18 17l-5-5 5-5"/></svg></button></div>
+        <div id="parts"></div>
+        <button class="btn2 add" id="addb" type="button"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Add part from a template</button>
+      </div>
+      <div id="partsrail">
+        <button class="ghost" id="pexp" type="button" title="Show the parts panel"><svg class="i" viewBox="0 0 24 24"><path d="m13 17 5-5-5-5M6 17l5-5-5-5"/></svg></button>
+        <div id="railnums" style="display:flex;flex-direction:column;gap:6px"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="stage">
+    <div class="panel">
+      <div class="phead"><p class="eyebrow">Preview</p><span class="status" id="dur"></span></div>
+      <div class="pv">
+        <div id="player"></div>
+        <div class="tl" id="tl"></div>
+        <div class="note" id="vnote"></div>
+      </div>
+    </div>
+  </section>
+
+  <aside class="look">
+    <div class="panel" id="lookrail">
+      <button class="ghost" id="lexp" type="button" title="Show the Look panel"><svg class="i" viewBox="0 0 24 24"><path d="m11 17-5-5 5-5M18 17l-5-5 5-5"/></svg></button>
+      <span class="vlabel" id="lexp2">Look</span>
+    </div>
+    <div id="lookfull">
+    <div class="panel">
+      <div class="phead" style="margin-bottom:0"><p class="eyebrow" style="margin:0">Look</p>
+        <button class="ghost" id="lcol" type="button" title="Collapse the Look panel"><svg class="i" viewBox="0 0 24 24"><path d="m13 17 5-5-5-5M6 17l5-5-5-5"/></svg></button></div>
+      <label class="f">Style</label>
+      <div class="styles" id="styles"></div>
+      <label class="f">Colours</label>
+      <div class="colors"><input type="color" id="c1" title="Main colour"><input type="color" id="c2" title="Second colour"><input type="color" id="c3" title="Highlight"></div>
+      <p class="hint"><button class="ghost" id="cres" type="button" style="padding:0">Reset colours</button></p>
+      <label class="f">Font</label>
+      <div class="fonts" id="fonts"></div>
+      <p class="hint">Titles and text (Montserrat is the default). Captions keep your GTA caption style; code keeps its code font.</p>
+      <div class="row"><span>Captions</span><label class="switch"><input type="checkbox" id="lcap"><span></span></label></div>
+      <div class="row"><span>Part card (top right)</span><label class="switch"><input type="checkbox" id="lcard"><span></span></label></div>
+      <div class="row"><span>Sound effects</span><label class="switch"><input type="checkbox" id="lsfx"><span></span></label></div>
+      <input type="range" id="lsfxv" min="0" max="1" step="0.05" aria-label="Sound effects volume">
+      <label class="f">Music volume</label>
+      <input type="range" id="lmus" min="0" max="0.4" step="0.01">
+      <p class="hint">Music comes from the project's music folder (YouTube Audio Library tracks work best).</p>
+    </div>
+    <div class="panel" id="thumbp">
+      <p class="eyebrow">Thumbnail</p>
+      <div class="styles" id="tmpls" style="grid-template-columns:1fr 1fr"></div>
+      <div id="thumbpv" style="margin-top:10px"></div>
+      <label class="f">Title</label><input type="text" id="tt">
+      <label class="f">Highlighted word(s)</label><input type="text" id="thi">
+      <label class="f">Time badge</label><input type="text" id="tbadge">
+      <div id="tfields"></div>
+      <label class="f">Background</label>
+      <select id="tbg"><option value="auto">Auto</option><option value="light">Light</option><option value="dark">Dark</option></select>
+      <p class="hint">Empty boxes fill themselves from your video (title, real length, Flow steps, logos). Made with the video when you press <b>Make video</b>.</p>
+    </div>
+    <div class="panel">
+      <p class="eyebrow">How it works</p>
+      <p class="hint" style="font-size:12.5px">1. Pick a template for each part and type its words.<br>2. Record yourself reading the <b>Recording script</b> and upload it.<br>3. Items pop up the moment you say their word. Press <b>Make video</b>: long video + Shorts.</p>
+    </div>
+    </div>
+  </aside>
+</div>
+
+<div class="toast hidden" id="toast"></div>
+<div id="dlgroot"></div>
+
+<script src="/ui/player/player.js"></script>
+<script>
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
+const IC = {
+  up: '<path d="m18 15-6-6-6 6"/>', down: '<path d="m6 9 6 6 6-6"/>', copy: '<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/>',
+  trash: '<path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/>', swap: '<path d="M7 4 3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7"/>',
+  screen: '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>',
+};
+const ic = (n) => `<svg class="i" viewBox="0 0 24 24">${IC[n]}</svg>`;
+
+// ------------------------------------------------------------------ templates
+const T = {
+  screen:   {name: "Screen video", desc: "Your screen recording (Filmora export) in a rounded floating window.",
+             fields: [["headline", "Heading above the window (optional)"]], items: (p) => [p.headline]},
+  title:    {name: "Title", desc: "Big title with an underline. For the start and new sections.",
+             fields: [["headline", "Title"], ["subtitle", "Small line under it"]], items: (p) => [p.headline]},
+  versus:   {name: "Works vs Fails", desc: "Two sides with a tick and a cross. A great hook.",
+             fields: [["headline", "Line on top (optional)"], ["left", "Left side (works)"], ["right", "Right side (fails)"]], items: (p) => [p.left, p.right]},
+  analogy:  {name: "Analogy", desc: "\"Container = Tiffin box\". It can travel through places.",
+             fields: [["concept", "Thing"], ["like", "Is like"], ["places", "Places it travels (comma separated)", "list"], ["result", "Result line"]], items: (p) => [p.like, ...(p.places || []), p.result]},
+  pack:     {name: "Pack in a box", desc: "Things fly around and get packed into one box.",
+             fields: [["center", "Centre thing"], ["items", "Things packed (comma separated)", "list"], ["box", "Box name"]], items: (p) => [p.center, ...(p.items || []), p.box]},
+  flow:     {name: "Flow", desc: "Steps left to right with arrows, each when you say it.",
+             fields: [["headline", "Heading"], ["nodes", "Steps (comma separated)", "nodes"]], items: (p) => (p.nodes || []).map((n) => n.label)},
+  code:     {name: "Code", desc: "Code types itself; labels point at the lines you explain.",
+             fields: [["code_file", "File name"], ["code", "Code", "code"], ["code_notes", "Label per line (one per line, empty = none)", "notes"]], items: (p) => (p.code_notes || []).filter(Boolean)},
+  terminal: {name: "Terminal", desc: "Commands typed one by one, with their output.",
+             fields: [["headline", "Heading"], ["terminal", "Commands (command | output, one per line)", "term"]], items: (p) => (p.terminal || []).map((t) => t.cmd.split(" ").slice(1).join(" "))},
+  compare:  {name: "Compare", desc: "Two columns, row by row. \"VM vs Container\".",
+             fields: [["headline", "Heading"], ["compare_left", "Left"], ["compare_right", "Right"], ["rows", "Rows (left | right, one per line)", "rows"]], items: (p) => [p.compare_left, p.compare_right]},
+  stat:     {name: "Big number", desc: "A number that counts up, with a label.",
+             fields: [["headline", "Heading"], ["stat_value", "Number", "num"], ["stat_prefix", "Before the number (e.g. $)"], ["stat_suffix", "After the number (e.g. %, million+)"], ["stat_label", "Label"]], items: (p) => [p.stat_label]},
+  bullets:  {name: "List / Recap", desc: "Numbered points that appear one by one.",
+             fields: [["headline", "Heading"], ["bullets", "Points (one per line)", "lines"]], items: (p) => p.bullets || []},
+  keyword:  {name: "Keyword", desc: "One big word with a line under it.",
+             fields: [["keyword", "Word"], ["keyword_sub", "Line under it"]], items: (p) => [p.keyword]},
+};
+const DEFAULTS = {
+  screen: {headline: null, screen: null, screen_bg: "pastel"},
+  title: {headline: "Docker kya hai?", subtitle: "5 minute mein samjho"},
+  versus: {left: "Mera laptop", right: "Server"},
+  analogy: {concept: "Container", like: "Tiffin box", places: ["Ghar", "Office", "Train"], result: "Har jagah same"},
+  pack: {center: "app", items: ["Node 22", "express", ".env"], box: "CONTAINER"},
+  flow: {headline: "Kaise kaam karta hai", nodes: [{label: "Dockerfile"}, {label: "Image"}, {label: "Container"}]},
+  code: {code_file: "app.py", code: "print('hello')", code_notes: ["print karo"]},
+  terminal: {headline: "Run karo", terminal: [{cmd: "docker run myapp", output: "Server running on port 3000"}]},
+  compare: {headline: "A vs B", compare_left: "A", compare_right: "B", rows: [{left: "slow", right: "fast"}]},
+  stat: {headline: "", stat_value: 100, stat_suffix: "%", stat_label: "label"},
+  bullets: {headline: "Recap", bullets: ["Point one", "Point two", "Point three"]},
+  keyword: {keyword: "Container", keyword_sub: "App aur uski dependencies, ek box mein"},
+};
+const STYLES = [["neon", "Neon"], ["sketch", "Whiteboard"], ["3d", "3D"]];
+// id (src/deck/fonts.ts) -> [name, CSS family for the button]
+// Look > Font (user 2026-11-29): Montserrat = default + the fonts from the rocketium.ai list. id (src/deck/fonts.ts) -> [name, CSS family]
+const DEFAULT_FONT = "montserrat";
+const FONT_LIST = [["montserrat", "Montserrat", "Montserrat"], ["bebas", "Bebas Neue", "'Bebas Neue'"],
+  ["helvetica", "Helvetica", "'Helvetica Neue', Helvetica"], ["roboto", "Roboto", "Roboto"], ["lato", "Lato", "Lato"],
+  ["quicksand", "Quicksand", "Quicksand"], ["cutivemono", "Cutive Mono", "'Cutive Mono'"], ["proxima", "Proxima Nova", "vl-proxima"]];
+const kindOf = (p) => (p.visual === "diagram" ? "flow" : p.visual);
+const img = (kind, style) => `/ui/templates/${kind}-${style}.jpg`;
+
+// ------------------------------------------------------------------ state
+let S = {videos: [], cur: null, plan: null, look: null, props: null, base: "", voice: false, sel: 0, open: true};
+let saveTimer = null, saving = false, again = false;
+
+const status = (t, err) => { const s = $("#status"); s.textContent = t; s.classList.toggle("err", !!err); };
+const toast = (t) => { const e = $("#toast"); e.textContent = t; e.classList.remove("hidden"); clearTimeout(e._t); e._t = setTimeout(() => e.classList.add("hidden"), 3200); };
+
+function dialog(html, {wide} = {}) {
+  const root = $("#dlgroot");
+  root.innerHTML = `<div class="ov"><div class="dlg ${wide ? "wide" : ""}">${html}</div></div>`;
+  const ov = root.firstChild;
+  const close = () => { root.innerHTML = ""; document.removeEventListener("keydown", onKey); };
+  const onKey = (e) => { if (e.key === "Escape") close(); };
+  document.addEventListener("keydown", onKey);
+  ov.addEventListener("click", (e) => { if (e.target === ov) close(); });
+  return {el: ov.firstChild, close};
+}
+function ask({title, body, ok = "OK", cancel = "Cancel", danger}) {
+  return new Promise((res) => {
+    const d = dialog(`<p class="eyebrow">Animations</p><h3 style="margin-top:4px">${esc(title)}</h3><div class="hint" style="font-size:13.5px">${body || ""}</div>
+      <div class="acts"><button class="btn2" data-a="0">${esc(cancel)}</button><button class="btn" data-a="1" ${danger ? 'style="background:var(--danger);border-color:var(--danger)"' : ""}>${esc(ok)}</button></div>`);
+    d.el.querySelectorAll("[data-a]").forEach((b) => b.onclick = () => { d.close(); res(b.dataset.a === "1"); });
+  });
+}
+
+async function api(url, opts = {}) {
+  const r = await fetch(url, opts);
+  if (!r.ok) { let m = r.status; try { m = (await r.json()).detail || m; } catch (e) {} throw new Error(m); }
+  return r.json();
+}
+
+// ------------------------------------------------------------------ load / save
+async function loadVideos(pick) {
+  S.videos = await api("/api/tech/videos");
+  const sel = $("#vsel");
+  sel.innerHTML = S.videos.map((v) => `<option value="${esc(v.project)}/${esc(v.video)}">${esc(v.title)}${S.videos.some((x) => x.project !== v.project) ? " · " + esc(v.project) : ""}</option>`).join("")
+    || "<option value=''>No tech videos yet</option>";
+  const want = pick || localStorage.getItem("studio.video") || sel.value;
+  if (want && S.videos.some((v) => `${v.project}/${v.video}` === want)) sel.value = want;
+  if (sel.value) openVideo(sel.value);
+  else $("#parts").innerHTML = `<div class="empty">No tech videos yet. Press <b>New video</b> to start.</div>`;
+}
+
+async function openVideo(key) {
+  const [project, ...rest] = key.split("/");
+  S.cur = {project, video: rest.join("/")};
+  localStorage.setItem("studio.video", key);
+  status("Loading…");
+  try {
+    const d = await api(`/api/tech/video?project=${encodeURIComponent(project)}&video=${encodeURIComponent(S.cur.video)}`);
+    S.plan = d.plan; S.look = d.look; S.plan.look = S.plan.look || d.look; S.sel = 0;
+    S.plan.parts.forEach((p) => { if (p.visual === "diagram") p.visual = "flow"; });
+    apply(d);
+    renderParts(); renderLook();
+    setTimeout(() => showPart(0), 300);
+    status("Saved");
+  } catch (e) { status("Couldn't open: " + e.message, true); }
+}
+
+function apply(d) {
+  S.props = d.props; S.base = d.base; S.voice = d.voice; S.thumb = d.thumb;
+  window.deck.set(S.props, S.base);
+  renderThumb();
+  renderTimeline();
+  const n = $("#vnote");
+  n.className = "note" + (S.voice ? " good" : "");
+  n.textContent = S.voice ? "Preview uses your recording. Items appear when you say their words."
+    : "No voice yet: timing is estimated from the script and the preview is silent. Upload your recording to sync everything.";
+  $("#voicel").textContent = S.voice ? "Replace voice" : "Upload voice";
+  $("#makeb").disabled = !S.voice;
+  $("#makeb").title = S.voice ? "Render the long video, Shorts and thumbnail" : "Upload your voice recording first";
+  $("#dur").textContent = `${Math.floor(S.props.durationInFrames / 30 / 60)}:${String(Math.round(S.props.durationInFrames / 30) % 60).padStart(2, "0")}`;
+}
+
+function changed() {
+  status("Unsaved changes…");
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(save, 900);
+}
+async function save() {
+  if (!S.cur) return;
+  if (saving) { again = true; return; }
+  saving = true; status("Saving…");
+  try {
+    const d = await api("/api/tech/video", {method: "POST", headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({project: S.cur.project, video: S.cur.video, plan: S.plan})});
+    apply(d); status("Saved");
+    setTimeout(() => showPart(S.sel), 60); // show the part you are editing, with your change
+  } catch (e) { status("Not saved: " + e.message, true); }
+  saving = false;
+  if (again) { again = false; save(); }
+}
+
+// ------------------------------------------------------------------ parts
+function said(p) {
+  const words = new Set((p.narration || "").toLowerCase().split(/[^a-z0-9]+/).filter((w) => w.length >= 3));
+  const hit = (it) => String(it || "").toLowerCase().split(/[^a-z0-9]+/).filter((t) => t.length >= 3)
+    .some((t) => [...words].some((w) => w === t || (t.length >= 4 && w.length >= 4 && (w.startsWith(t) || t.startsWith(w)))));
+  return (T[kindOf(p)]?.items(p) || []).filter(Boolean).map((it) => ({it, ok: hit(it)}));
+}
+
+function renderParts() {
+  const box = $("#parts");
+  const style = S.plan.look?.style || "neon";
+  box.innerHTML = S.plan.parts.map((p, i) => {
+    const k = kindOf(p), t = T[k] || T.keyword, on = i === S.sel, open = on && S.open;
+    return `<div class="part ${on ? "on" : ""} ${open ? "open" : ""}" data-i="${i}">
+      <div class="phd" data-sel="${i}">
+        <span class="num">${i + 1}</span><img class="thumb" src="${img(k, p.style || style)}" alt="">
+        <div class="pmeta"><b>${esc(t.name)}${p.style ? ` · ${esc(STYLES.find((s) => s[0] === p.style)?.[1])}` : ""}</b><span>${esc(p.narration || "No words yet")}</span></div>
+        <div class="pact">
+          <button class="ghost" title="Move up" data-act="up" data-i="${i}">${ic("up")}</button>
+          <button class="ghost" title="Move down" data-act="down" data-i="${i}">${ic("down")}</button>
+          <button class="ghost" title="Duplicate" data-act="dup" data-i="${i}">${ic("copy")}</button>
+          <button class="ghost danger" title="Delete" data-act="del" data-i="${i}">${ic("trash")}</button>
+        </div>
+        <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg>
+      </div>
+      ${open ? `<div class="pbody" id="editor"></div>` : ""}
+    </div>`;
+  }).join("");
+  box.querySelectorAll("[data-sel]").forEach((el) => el.onclick = (e) => {
+    if (e.target.closest("[data-act]")) return;
+    const i = +el.dataset.sel;
+    if (i === S.sel) { S.open = !S.open; renderParts(); return; }  // click the open part again: fold / unfold it
+    S.open = true; select(i, true);
+  });
+  box.querySelectorAll("[data-act]").forEach((b) => b.onclick = () => partAction(b.dataset.act, +b.dataset.i));
+  $("#railnums").innerHTML = S.plan.parts.map((p, i) => `<button class="num ${i === S.sel ? "on" : ""}" data-r="${i}" title="${esc((T[kindOf(p)] || T.keyword).name)}">${i + 1}</button>`).join("");
+  $("#railnums").querySelectorAll("[data-r]").forEach((b) => b.onclick = () => { S.open = true; select(+b.dataset.r, true); });
+  if (S.plan.parts[S.sel] && S.open) renderEditor();
+}
+
+/** frame where part i is fully built (every item on screen), before it fades out */
+function partFrame(i) {
+  const sc = S.props?.scenes[i];
+  if (!sc) return 0;
+  const last = Math.max(0, ...(sc.at || [0]));
+  return sc.from + Math.max(0, Math.min(last + 30, sc.duration - 16));
+}
+function showPart(i) { if (S.props?.scenes[i]) { window.deck.pause(); window.deck.seek(partFrame(i)); } }
+
+function setNarrow(on) {
+  $("#app").classList.toggle("narrow", on);
+  try { localStorage.setItem("studio.narrow", on ? "1" : "0"); } catch (e) {}
+}
+function setRNarrow(on) {
+  $("#app").classList.toggle("rnarrow", on);
+  try { localStorage.setItem("studio.rnarrow", on ? "1" : "0"); } catch (e) {}
+}
+$("#lcol").onclick = () => setRNarrow(true);
+$("#lexp").onclick = $("#lexp2").onclick = () => setRNarrow(false);
+try { if (localStorage.getItem("studio.rnarrow") === "1") setRNarrow(true); } catch (e) {}
+$("#pcol").onclick = () => setNarrow(true);
+$("#pexp").onclick = () => setNarrow(false);
+try { if (localStorage.getItem("studio.narrow") === "1") setNarrow(true); } catch (e) {}
+
+function select(i, seek) {
+  S.sel = i; renderParts(); renderTimeline();
+  if (seek) showPart(i);
+}
+
+async function partAction(act, i) {
+  const P = S.plan.parts;
+  if (act === "up" && i > 0) { [P[i - 1], P[i]] = [P[i], P[i - 1]]; S.sel = i - 1; }
+  else if (act === "down" && i < P.length - 1) { [P[i + 1], P[i]] = [P[i], P[i + 1]]; S.sel = i + 1; }
+  else if (act === "dup") { P.splice(i + 1, 0, JSON.parse(JSON.stringify(P[i]))); S.sel = i + 1; }
+  else if (act === "del") {
+    if (P.length === 1) return toast("A video needs at least one part.");
+    if (!(await ask({title: `Delete part ${i + 1}?`, body: esc(P[i].narration || "This part has no words yet."), ok: "Delete", danger: true}))) return;
+    P.splice(i, 1); S.sel = Math.max(0, Math.min(S.sel, P.length - 1));
+  } else return;
+  renderParts(); changed();
+}
+
+const toText = (p, key, kind) => {
+  const v = p[key];
+  if (kind === "list") return (v || []).join(", ");
+  if (kind === "nodes") return (v || []).map((n) => n.label).join(", ");
+  if (kind === "notes") return (v || []).map((x) => x || "").join("\n");
+  if (kind === "term") return (v || []).map((t) => t.cmd + (t.output ? " | " + t.output : "")).join("\n");
+  if (kind === "rows") return (v || []).map((r) => r.left + " | " + r.right).join("\n");
+  if (kind === "lines") return (v || []).join("\n");
+  return v ?? "";
+};
+const fromText = (txt, kind) => {
+  const lines = txt.split("\n");
+  if (kind === "list") return txt.split(",").map((s) => s.trim()).filter(Boolean);
+  if (kind === "nodes") return txt.split(",").map((s) => s.trim()).filter(Boolean).map((label) => ({label}));
+  if (kind === "notes") return lines.map((s) => s.trim() || null);
+  if (kind === "term") return lines.filter((s) => s.trim()).map((s) => { const [cmd, ...o] = s.split("|"); return {cmd: cmd.trim(), output: o.join("|").trim() || null}; });
+  if (kind === "rows") return lines.filter((s) => s.trim()).map((s) => { const [l, ...r] = s.split("|"); return {left: l.trim(), right: r.join("|").trim()}; });
+  if (kind === "lines") return lines.map((s) => s.trim()).filter(Boolean);
+  if (kind === "num") return txt === "" ? null : Number(txt);
+  return txt || null;
+};
+
+function renderEditor() {
+  const p = S.plan.parts[S.sel], k = kindOf(p), t = T[k] || T.keyword, style = S.plan.look?.style || "neon";
+  const ed = $("#editor");
+  ed.innerHTML = `
+    <label class="f">What you say</label>
+    <textarea id="narr" rows="3" placeholder="Type the sentence(s) you will say for this part">${esc(p.narration)}</textarea>
+    <div class="tplrow"><img src="${img(k, p.style || style)}" alt=""><div><b>${esc(t.name)}</b><small>${esc(t.desc)}</small></div>
+      <button class="btn2" id="chg" type="button">${ic("swap")} Change</button></div>
+    ${t.fields.map(([key, label, kind]) => `<label class="f">${esc(label)}</label>` + (["code", "notes", "term", "rows", "lines"].includes(kind)
+      ? `<textarea data-k="${key}" data-kind="${kind}" class="${kind === "code" || kind === "notes" || kind === "term" ? "mono" : ""}" rows="${kind === "code" ? 6 : 3}">${esc(toText(p, key, kind))}</textarea>`
+      : `<input type="${kind === "num" ? "number" : "text"}" data-k="${key}" data-kind="${kind || ""}" value="${esc(toText(p, key, kind))}">`)).join("")}
+    ${k === "screen" ? `<div class="scr" id="scr"></div>` : `<div class="said" id="said"></div>
+    <p class="hint">Items pop up when you say their word, so use words from your sentence. Grey ones are spaced out evenly.</p>`}
+    <label class="f">Part card title (top right)</label>
+    <input type="text" id="pchap" value="${esc(p.chapter || "")}" placeholder="e.g. Docker install karo">
+    <p class="hint">Starts a new part in the "PART 2 OF 6" card. Leave empty to stay in the previous part.</p>
+    <label class="f">Style for this part</label>
+    <select id="pstyle"><option value="">Same as the video (${esc(STYLES.find((s) => s[0] === style)?.[1])})</option>
+      ${STYLES.map(([v, n]) => `<option value="${v}" ${p.style === v ? "selected" : ""}>${n}</option>`).join("")}</select>`;
+  const upd = () => {
+    const meta = document.querySelector(`.part[data-i="${S.sel}"] .pmeta span`);
+    if (meta) meta.textContent = p.narration || "No words yet";
+    if ($("#said")) $("#said").innerHTML = said(p).map((x) => `<span class="${x.ok ? "ok" : ""}">${esc(x.it)}</span>`).join("");
+  };
+  $("#narr").oninput = (e) => { p.narration = e.target.value; upd(); changed(); };
+  ed.querySelectorAll("[data-k]").forEach((el) => el.oninput = () => { p[el.dataset.k] = fromText(el.value, el.dataset.kind); upd(); changed(); });
+  renderScreen(p);
+  $("#pchap").oninput = (e) => { p.chapter = e.target.value || null; changed(); };
+  $("#pstyle").onchange = (e) => { p.style = e.target.value || null; renderParts(); changed(); };
+  $("#chg").onclick = () => pickTemplate((kind) => {
+    const keep = {narration: p.narration, style: p.style};
+    S.plan.parts[S.sel] = {...DEFAULTS[kind], ...keep, visual: kind};
+    renderParts(); changed();
+  });
+  upd();
+}
+
+// ------------------------------------------------------------------ screen video (made in Filmora etc.) for the "screen" template
+const fileUrl = (f) => `/api/tech/file/${encodeURIComponent(S.cur.project)}/${encodeURIComponent(S.cur.video)}/${f.split("/").map(encodeURIComponent).join("/")}`;
+
+function renderScreen(p) {
+  const box = $("#scr");
+  if (!box) return;
+  if (kindOf(p) !== "screen") { box.remove(); return; }
+  const bg = `<label class="f">Background</label>
+    <select id="sbg"><option value="">Same as the style</option><option value="pastel" ${p.screen_bg === "pastel" ? "selected" : ""}>Soft pastel (light)</option></select>`;
+  if (!p.screen) {
+    box.innerHTML = `<label class="f" style="margin-top:0">${ic("screen")} Your screen video</label>
+      <p class="hint" style="margin-top:2px">Export it from Filmora (MP4), then add it here. It plays inside a rounded window.</p>
+      <div class="row"><button class="btn" id="supl" type="button">${ic("screen")} Add screen video</button></div>
+      <input type="file" id="sfile" accept="video/*" hidden>${bg}`;
+    $("#supl").onclick = () => $("#sfile").click();
+    $("#sfile").onchange = (e) => e.target.files[0] && uploadScreen(p, e.target.files[0]);
+  } else {
+    box.innerHTML = `<label class="f" style="margin-top:0">${ic("screen")} Your screen video</label>
+      <video id="svid" src="${fileUrl(p.screen)}" controls muted playsinline preload="metadata"></video>
+      <div class="two"><div><label class="f" style="margin-top:0">Start at (seconds)</label><input type="number" min="0" step="0.1" id="sin" value="${p.screen_in ?? ""}" placeholder="0"></div>
+        <div><label class="f" style="margin-top:0">End at (seconds)</label><input type="number" min="0" step="0.1" id="sout" value="${p.screen_out ?? ""}" placeholder="end"></div></div>
+      <p class="hint" id="sfit"></p>
+      <label style="display:flex;gap:8px;align-items:center;font-size:13px;margin:4px 0"><input type="checkbox" id="ssnd" ${p.screen_sound !== false ? "checked" : ""}> Play the video's own sound</label>
+      <input type="range" id="svol" min="0" max="1.5" step="0.05" value="${p.screen_volume ?? 1}" aria-label="Video sound volume" ${p.screen_sound === false ? "disabled" : ""} style="width:100%;margin-bottom:8px">
+      <div class="row"><button class="btn2" id="supl" type="button">${ic("swap")} Replace video</button>
+        <button class="ghost" id="srm" type="button">Remove</button></div>
+      <input type="file" id="sfile" accept="video/*" hidden>${bg}`;
+    const num = (v) => v === "" ? null : Number(v);
+    const fit = () => {
+      const v = $("#svid"), sc = S.props?.scenes[S.sel];
+      if (!v || !v.duration || !sc) return;
+      const a = p.screen_in || 0, b = p.screen_out && p.screen_out > a ? Math.min(p.screen_out, v.duration) : v.duration;
+      const len = b - a, part = sc.duration / 30, r = len / part;
+      $("#sfit").textContent = r <= 1 ? `Video ${len.toFixed(0)}s, you talk ${part.toFixed(0)}s: plays normally, then holds its last frame.`
+        : `Video ${len.toFixed(0)}s, you talk ${part.toFixed(0)}s: this part lasts the whole video (normal speed). Your voice waits until it finishes.`;
+    };
+    $("#svid").onloadedmetadata = fit;
+    $("#ssnd").onchange = (e) => { p.screen_sound = e.target.checked; $("#svol").disabled = !e.target.checked; changed(); };
+    $("#svol").onchange = (e) => { p.screen_volume = +e.target.value; changed(); };
+    $("#sin").oninput = (e) => { p.screen_in = num(e.target.value); fit(); changed(); };
+    $("#sout").oninput = (e) => { p.screen_out = num(e.target.value); fit(); changed(); };
+    $("#supl").onclick = () => $("#sfile").click();
+    $("#sfile").onchange = (e) => e.target.files[0] && uploadScreen(p, e.target.files[0]);
+    $("#srm").onclick = async () => { if (await ask({title: "Remove the screen video from this part?", body: "The file stays in the video folder.", ok: "Remove"})) { p.screen = null; changed(); renderScreen(p); } };
+  }
+  $("#sbg").onchange = (e) => { p.screen_bg = e.target.value || null; changed(); };
+}
+
+async function uploadScreen(p, file) {
+  const fd = new FormData();
+  fd.append("project", S.cur.project); fd.append("video", S.cur.video); fd.append("file", file);
+  status("Adding screen video…");
+  try {
+    const d = await api("/api/tech/screen", {method: "POST", body: fd});
+    Object.assign(p, {screen: d.file, screen_in: null, screen_out: null});
+    changed(); renderScreen(p); toast("Screen video added.");
+  } catch (e) { status("Not added: " + e.message, true); }
+}
+
+function pickTemplate(done) {
+  let style = S.plan.look?.style || "neon";
+  const d = dialog(`<div class="phead"><div><p class="eyebrow">Templates</p><h3 style="margin:2px 0 0">Pick a scene for this part</h3></div>
+    <div class="tabs" id="gtabs">${STYLES.map(([v, n]) => `<button data-s="${v}" class="${v === style ? "on" : ""}">${n}</button>`).join("")}</div></div>
+    <div class="gallery" id="gal"></div>`, {wide: true});
+  const draw = () => {
+    d.el.querySelector("#gal").innerHTML = Object.entries(T).map(([k, t]) =>
+      `<button data-k="${k}"><img src="${img(k, style)}" alt=""><div><b>${esc(t.name)}</b><small>${esc(t.desc)}</small></div></button>`).join("");
+    d.el.querySelectorAll("#gal [data-k]").forEach((b) => b.onclick = () => { d.close(); done(b.dataset.k); });
+    d.el.querySelectorAll("#gtabs button").forEach((b) => b.classList.toggle("on", b.dataset.s === style));
+  };
+  d.el.querySelectorAll("#gtabs button").forEach((b) => b.onclick = () => { style = b.dataset.s; draw(); });
+  draw();
+}
+
+$("#addb").onclick = () => pickTemplate((kind) => {
+  S.plan.parts.splice(S.sel + 1, 0, {...JSON.parse(JSON.stringify(DEFAULTS[kind])), visual: kind, narration: ""});
+  S.sel = Math.min(S.sel + 1, S.plan.parts.length - 1);
+  renderParts(); changed();
+  setTimeout(() => $("#narr")?.focus(), 50);
+});
+
+// ------------------------------------------------------------------ timeline
+function renderTimeline() {
+  if (!S.props) return;
+  const tl = $("#tl");
+  tl.innerHTML = S.props.scenes.map((s, i) => `<button style="flex:${Math.max(1, s.duration)}" data-i="${i}" class="${i === S.sel ? "on" : ""}" title="Part ${i + 1}">${i + 1}</button>`).join("");
+  tl.querySelectorAll("button").forEach((b) => b.onclick = () => select(+b.dataset.i, true));
+}
+
+// ------------------------------------------------------------------ look
+function renderLook() {
+  const L = S.plan.look;
+  $("#styles").innerHTML = STYLES.map(([v, n]) => `<button data-s="${v}" class="${L.style === v ? "on" : ""}"><img src="${img("versus", v)}" alt=""><span>${n}</span></button>`).join("");
+  $("#styles").querySelectorAll("button").forEach((b) => b.onclick = () => { L.style = b.dataset.s; renderLook(); renderParts(); changed(); });
+  const base = {neon: ["#22d3ee", "#a78bfa", "#facc15"], sketch: ["#2563eb", "#ea580c", "#dc2626"], "3d": ["#22d3ee", "#a78bfa", "#facc15"]}[L.style];
+  $("#c1").value = L.accent || base[0]; $("#c2").value = L.accent2 || base[1]; $("#c3").value = L.accent3 || base[2];
+  const cur = FONT_LIST.some((f) => f[0] === L.font) ? L.font : DEFAULT_FONT;
+  $("#fonts").innerHTML = FONT_LIST.map(([id, n, css]) =>
+    `<button data-f="${id}" class="${cur === id ? "on" : ""}" style="font-family:${css}" title="${esc(n)}${id === DEFAULT_FONT ? " (default)" : ""}">${n}</button>`).join("");
+  $("#fonts").querySelectorAll("button").forEach((b) => b.onclick = () => { L.font = b.dataset.f; renderLook(); changed(); });
+  $("#lcard").checked = L.part_card !== false;
+  $("#lcap").checked = L.captions; $("#lsfx").checked = L.sfx; $("#lsfxv").value = L.sfx_volume; $("#lmus").value = L.music_volume;
+}
+$("#c1").oninput = (e) => { S.plan.look.accent = e.target.value; changed(); };
+$("#c2").oninput = (e) => { S.plan.look.accent2 = e.target.value; changed(); };
+$("#c3").oninput = (e) => { S.plan.look.accent3 = e.target.value; changed(); };
+$("#cres").onclick = () => { Object.assign(S.plan.look, {accent: null, accent2: null, accent3: null}); renderLook(); changed(); };
+$("#lcard").onchange = (e) => { S.plan.look.part_card = e.target.checked; changed(); };
+$("#lcap").onchange = (e) => { S.plan.look.captions = e.target.checked; changed(); };
+$("#lsfx").onchange = (e) => { S.plan.look.sfx = e.target.checked; changed(); };
+$("#lsfxv").onchange = (e) => { S.plan.look.sfx_volume = +e.target.value; changed(); };
+$("#lmus").onchange = (e) => { S.plan.look.music_volume = +e.target.value; changed(); };
+
+// ------------------------------------------------------------------ thumbnail (src/deck/thumbs.tsx)
+const TMPLS = [["board", "Whiteboard diagram"], ["logos", "Logos connected"], ["vs", "Old vs new"], ["word", "Big word + logo"]];
+const T_FIELDS = {
+  board: [["nodes", "Diagram steps (comma between)", "list"]],
+  logos: [["logos", "Logos (main one first, comma between)", "list"]],
+  vs: [["left", "Old way", "text"], ["right", "New way", "text"]],
+  word: [["logos", "Logo", "list"]],
+};
+function thumbLive() { // what the preview shows: your choices, the rest from the video
+  const t = S.plan.thumb || {}, a = S.thumb || {};
+  const pick = (k) => (t[k] !== null && t[k] !== undefined && !(Array.isArray(t[k]) && !t[k].length)) ? t[k] : a[k];
+  return {...a, template: t.template || "board", title: t.title || a.title, highlight: pick("highlight"), badge: pick("badge"),
+    nodes: pick("nodes"), left: pick("left"), right: pick("right"), logos: pick("logos"), bg: t.bg || "auto",
+    colors: {a: $("#c1").value, b: $("#c2").value, c: $("#c3").value}, font: S.plan.look.font};
+}
+function renderThumb() {
+  if (!S.plan) return;
+  const t = S.plan.thumb = S.plan.thumb || {template: "board"};
+  const a = S.thumb || {}, tp = t.template || "board";
+  $("#tmpls").innerHTML = TMPLS.map(([v, n]) => `<button data-t="${v}" class="${tp === v ? "on" : ""}"><img src="/ui/templates/thumb-${v}.jpg" alt=""><span>${n}</span></button>`).join("");
+  $("#tmpls").querySelectorAll("button").forEach((b) => b.onclick = () => { t.template = b.dataset.t; renderThumb(); changed(); });
+  const box = (id, k, isList) => { const el = $(id); const v = t[k];
+    el.value = v === null || v === undefined ? "" : isList ? v.join(", ") : v;
+    const av = a[k]; el.placeholder = av === null || av === undefined ? "" : Array.isArray(av) ? av.join(", ") : (av || "(none)"); };
+  box("#tt", "title"); box("#thi", "highlight"); box("#tbadge", "badge");
+  $("#tfields").innerHTML = T_FIELDS[tp].map(([k, n]) => `<label class="f">${n}</label><input type="text" data-k="${k}">`).join("");
+  $("#tfields").querySelectorAll("input").forEach((el) => {
+    const k = el.dataset.k, isList = T_FIELDS[tp].find((f) => f[0] === k)[2] === "list";
+    const v = t[k], av = a[k] ?? (k === "logos" ? autoLogo() : null);
+    el.value = v === null || v === undefined ? "" : isList ? v.join(", ") : v;
+    el.placeholder = av ? (Array.isArray(av) ? av.join(", ") : av) : "";
+    el.oninput = () => { const x = el.value.trim(); t[k] = !x ? null : isList ? x.split(",").map((w) => w.trim()).filter(Boolean) : x; liveThumb(); changed(); };
+  });
+  $("#tbg").value = t.bg || "auto";
+  liveThumb();
+}
+const autoLogo = () => (S.thumb?.title || "").split(/\s+/).slice(0, 1);
+function liveThumb() { if (S.thumb) window.thumb.set(thumbLive(), S.base); }
+[["#tt", "title"], ["#thi", "highlight"], ["#tbadge", "badge"]].forEach(([id, k]) => $(id).oninput = (e) => {
+  const x = e.target.value; S.plan.thumb[k] = x.trim() ? x : null; liveThumb(); changed(); });
+$("#tbg").onchange = (e) => { S.plan.thumb.bg = e.target.value; liveThumb(); changed(); };
+window.thumb.mount($("#thumbpv"));
+
+// ------------------------------------------------------------------ top bar actions
+$("#vsel").onchange = (e) => e.target.value && openVideo(e.target.value);
+
+$("#newv").onclick = () => {
+  const projects = [...new Set(S.videos.map((v) => v.project))];
+  const d = dialog(`<p class="eyebrow">New video</p><h3 style="margin-top:4px">What is the video about?</h3>
+    <label class="f">Title</label><input type="text" id="nt" placeholder="e.g. API kya hai?">
+    <label class="f">Language</label><select id="nl"><option value="hinglish">Hinglish</option><option value="english">English</option></select>
+    ${projects.length > 1 ? `<label class="f">Project</label><select id="np">${projects.map((p) => `<option>${esc(p)}</option>`).join("")}</select>` : ""}
+    <p class="hint">You get one Title part to start. Add parts from templates, or ask Claude: "write my tech script for &lt;title&gt;".</p>
+    <div class="acts"><button class="btn2" data-a="0">Cancel</button><button class="btn" data-a="1">Create</button></div>`);
+  setTimeout(() => d.el.querySelector("#nt").focus(), 30);
+  d.el.querySelector("[data-a='0']").onclick = d.close;
+  d.el.querySelector("[data-a='1']").onclick = async () => {
+    const title = d.el.querySelector("#nt").value.trim();
+    if (!title) return d.el.querySelector("#nt").focus();
+    try {
+      const r = await api("/api/tech/new", {method: "POST", headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({project: d.el.querySelector("#np")?.value || projects[0] || "tech", title, language: d.el.querySelector("#nl").value})});
+      d.close(); await loadVideos(`${r.project}/${r.video}`);
+    } catch (e) { toast(e.message); }
+  };
+};
+
+$("#voicef").onchange = async (e) => {
+  const f = e.target.files[0];
+  e.target.value = "";
+  if (!f || !S.cur) return;
+  status("Uploading voice… (syncing every word takes a few seconds)");
+  const fd = new FormData();
+  fd.append("project", S.cur.project); fd.append("video", S.cur.video); fd.append("file", f);
+  try { apply(await api("/api/tech/voice", {method: "POST", body: fd})); status("Saved"); toast("Voice added. Everything is synced to your words."); }
+  catch (err) { status("Upload failed: " + err.message, true); }
+};
+
+$("#scriptb").onclick = () => {
+  const d = dialog(`<p class="eyebrow">Recording script</p><h3 style="margin-top:4px">${esc(S.plan.title)}</h3>
+    <p class="hint">Read each part naturally and <b>pause about 2 seconds</b> between parts. Slips are fine; just say the sentence again.</p>
+    <div class="script" style="margin-top:12px">${S.plan.parts.map((p, i) => `<p><b>Part ${i + 1} · ${esc(T[kindOf(p)]?.name || "")}</b>${esc(p.narration || "(no words yet)")}</p>`).join("")}</div>
+    <div class="acts"><button class="btn2" data-a="copy">Copy text</button><button class="btn" data-a="ok">Done</button></div>`);
+  d.el.querySelector("[data-a='ok']").onclick = d.close;
+  d.el.querySelector("[data-a='copy']").onclick = async () => {
+    await navigator.clipboard.writeText(S.plan.parts.map((p) => p.narration).join("\n\n"));
+    toast("Script copied");
+  };
+};
+
+$("#makeb").onclick = async () => {
+  if (!S.cur || !S.voice) return;
+  clearTimeout(saveTimer); await save();
+  const L = S.plan.look;
+  if (!(await ask({title: "Make the video now?", ok: "Make video",
+    body: `Long video + Shorts + thumbnail in <b>${esc(STYLES.find((s) => s[0] === L.style)?.[1])}</b> style. It takes about 1 minute per minute of video${L.style === "3d" || S.plan.parts.some((p) => p.style === "3d") ? " (3D is about twice as slow)" : ""}. You can follow it in the Jobs tab.`}))) return;
+  const fd = new FormData();
+  fd.append("project", S.cur.project); fd.append("idea", S.cur.video); fd.append("title", S.plan.title);
+  try { await api("/api/jobs", {method: "POST", body: fd}); toast("Started. Follow it in Jobs; the files land in Library."); }
+  catch (e) { toast("Couldn't start: " + e.message); }
+};
+
+// ------------------------------------------------------------------ start
+window.deck.mount($("#player"));
+loadVideos();
+</script>
+</body>
+</html>

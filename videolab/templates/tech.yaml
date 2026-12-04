@@ -1,0 +1,39 @@
+# Faceless Hinglish tech videos with your own voice.
+#   1. videolab -p <project> idea "Docker kya hai"      → inbox/docker-kya-hai/script.md
+#   2. record yourself reading it (pause ~2 s between parts), save the audio into that folder
+#      (optional: part5.mp4 = your screen recording shown instead of part 5's animation)
+#   3. videolab -p <project> process inbox/docker-kya-hai   (or: videolab -p <project> watch)
+channel:
+  name: "My Tech Channel"
+  handle: null                 # e.g. "@yourchannel", shown small in the corner
+  style: "simple Hinglish explainers of software, AI and developer careers"
+  hashtags: ["#coding", "#programming", "#hindi"]
+  tags: ["coding in hindi", "programming hindi", "software engineer"]
+
+source:
+  type: tech
+
+tech:
+  minutes: 6                   # length of scripts written by `idea`
+  accent: "#22d3ee"            # main colour (cyan)
+  accent2: "#a78bfa"           # second colour (violet)
+  captions: true               # captions with word highlight on the long video
+  resolution: "1080"           # 1080 or 4k
+  shorts: 3                    # Shorts/Reels per video
+  thumbnail_tag: "HINDI"       # small label on the thumbnail (null = none)
+  pause_keep: 0.3              # your pauses are shortened to this many seconds
+  part_pause: 1.0              # a pause this long (or longer) marks the start of the next part
+
+music:
+  folder: music                # soft lo-fi / ambient tracks; ducks under your voice
+  volume: 0.18
+  duck: 0.05
+
+ai:
+  enabled: true
+  model: claude-opus-5-5
+  effort: high
+
+paths:
+  inbox: inbox
+  output: output

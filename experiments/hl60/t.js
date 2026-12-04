@@ -1,0 +1,3 @@
+global.window=global;const el=()=>({innerHTML:'',style:{},classList:{add(){},remove(){}},textContent:''});global.document={querySelector:el};global.performance={now:()=>0};global.requestAnimationFrame=()=>{};
+const fv={recapClear(){},speed(){},recap(){},recapSpell(){},state(){},ball(){},ropeFlash(){}};window.fieldView=fv;global.setTimeout=(f)=>{};
+const fs=require('fs');eval(fs.readFileSync('x.js','utf8')+";let n=0;for(const [ms,f] of SCENES){try{f()}catch(e){console.log('scene',n,'ERR',e.message)}n++}console.log('scenes run',n,'total',TOTAL)");//for(const [ms,f] of SCENES){try{f();n++}catch(e){console.log('scene',n,'ERR',e.message);n++}}console.log('scenes run',n,'total',TOTAL)

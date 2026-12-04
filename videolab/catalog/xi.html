@@ -1,0 +1,23 @@
+<style>body{background:#1d3a2b}#wd{left:0;top:0;width:1080px;height:1920px;transform-origin:0 0}#fv{left:-530px;top:118px;width:2100px;height:1806px}#fv canvas{width:2100px;height:1806px}
+.gh{width:112px;height:112px;margin-left:-56px;border-radius:50%;background:#0d2a1cb0;border:6px solid #ffffff90;text-align:center;font-size:64px;line-height:98px}
+#top{left:0;top:0;width:1080px;height:448px;color:#0d2a1c;clip-path:polygon(0 0,100% 0,100% 88%,0 100%)}#h{left:70px;top:158px;line-height:146px;height:152px;letter-spacing:-.045em}#u{left:70px;top:304px;font-weight:800;letter-spacing:-1px;white-space:nowrap}
+.p{width:340px;margin-left:-170px;text-align:center}.p i{display:block;width:112px;height:112px;border-radius:50%;margin:0 auto;border:7px solid #fff;font:900 36px/98px Montserrat}.p b{display:inline-block;background:#0d2a1c;line-height:52px;padding:0 16px;margin-top:-8px;position:relative;letter-spacing:-1px;white-space:nowrap}
+.g{width:130px;height:130px;margin:-9px 0 0 -65px;border-radius:50%;border:8px solid #fff}</style>
+<div id="wd" class="ab"><div id="fv" class="ab"></div><div id="pl"></div></div><div id="top" class="ab"><div id="h" class="ab m"><span></span></div><div id="u" class="ab"></div></div><script>
+/*FIELD*/
+$("top").style.background=T.a;
+// every group takes one row (two when it has four or more players); rows share the height of the field
+const G=D.groups,RW=[];G.forEach((g,gi)=>{const p=g.players,s=p.length===4?[3,1]:p.length===5?[3,2]:[p.length];let k=0;s.forEach(n=>RW.push({gi,p:p.slice(k,k+=n)}))});
+const step=Math.min(188,790/(RW.length-1)),XS={1:[520],2:[320,720],3:[205,520,835]},X=[];RW.forEach((r,ri)=>r.p.forEach((p,i)=>X.push({...p,gi:r.gi,x:XS[r.p.length][i],y:520+ri*step})));
+$("pl").innerHTML=X.map(p=>{const c=col(p.code),f=fit(p.name,270,38),at=`left:${p.x}px;top:${p.y}px`;return `<div class="ab gh" style="${at}">?</div><div class="ab g" style="${at}"></div><div class="ab p" style="${at}"><i style="background:${c[0]};color:${c[2]}">${esc(p.code)}</i><b style="font-size:${f}px">${esc(p.name)}</b></div>`}).join("");const PE=K(".p"),GR=K(".g"),GH=K(".gh");
+const TX=[[D.title,D.sub],...G.map(g=>[g.title,g.sub]),[D.ask,D.ask_sub]],N=G.length,CM=[[540,900,1],...G.map((g,i)=>{const a=X.filter(p=>p.gi===i),wide=a.some(p=>p.x<300);return[520,Math.min(1060,a[0].y*.68+366),wide?1.11:1.28]}),[540,960,1]];
+const say=[D.say_hook,...G.map(g=>g.say),D.say_end];let SG=[],tl=[],TOT;
+function plan(d){let t=nb(d[0]+.3,4)*B;SG=[0,t];G.forEach((g,i)=>{t+=nb(Math.max(d[i+1]+.35,g.players.length*.55+.9),4)*B;SG.push(t)});TOT=t+nb(d.at(-1)+2.2,6)*B;
+ tl=X.map(p=>{const a=X.filter(q=>q.gi===p.gi);return SG[p.gi+1]+.12+a.indexOf(p)*B*.85});
+ return{vo:SG.map(s=>s+.1),total:TOT,fx:[...tl.map(a=>[a+.2,"thud",1]),...SG.slice(1).map(s=>[s-.05,"whoosh",.35]),[SG.at(-1),"ding",.6]]}}
+function drawAt(t){let k=0;while(k<=N&&t>=SG[k+1])k++;const u=t-SG[k],p=io(u/.75),a=CM[Math.max(0,k-1)],b=CM[k],v=a.map((x,i)=>x+(b[i]-x)*(k?p:1)),z=v[2]*(1+.025*Math.min(u,5)/3);$("wd").style.transform=`translate(${540-v[0]*z}px,${960-v[1]*z}px) scale(${z})`;
+ const s=$("h").firstChild;s.textContent=TX[k][0];s.style.fontSize=fit(TX[k][0],900,124)+"px";s.style.transform=`translateY(${k?(1-eo(u/.32))*120:0}%)`;$("u").textContent=TX[k][1];$("u").style.fontSize=fit(TX[k][1],880,46)+"px";
+ X.forEach((x,i)=>{const q=t-tl[i],e=PE[i],fall=1-ei(q/.2),land=q-.2,sq=land>0?Math.exp(-land*9)*Math.cos(land*26)*.28:0,ps=k>N?1+.07*Math.exp(-(((t/B-i*.12)%2+2)%2)*4):1;
+  e.style.visibility=q>0?"":"hidden";e.style.transformOrigin="50% 112px";e.style.transform=`translateY(${-fall*900}px) scale(${(1+sq)*ps},${(1-sq)*ps})`;
+  GH[i].style.display=land>0?"none":"";GH[i].style.transform=`scale(${1+.1*Math.exp(-(((t/B-i*.09)%1+1)%1)*4)})`;GR[i].style.opacity=land>0?Math.max(0,1-land/.45):0;GR[i].style.transform=`scale(${1+eo(land/.45)*1.5})`})}
+</script>

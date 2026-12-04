@@ -1,0 +1,24 @@
+<!doctype html><meta charset="utf-8"><link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@700;800;900&family=Bebas+Neue&family=Cutive+Mono&display=block" rel="stylesheet"><style>*{box-sizing:border-box;margin:0}body{width:1080px;height:1920px;overflow:hidden;position:relative}div{position:relative}</style>
+<style>
+body{background:#eef2f6;color:#14181f;font-family:"Bebas Neue"}
+#h{position:absolute;left:70px;top:170px;width:880px;font-size:158px;line-height:.9}
+#u{position:absolute;left:70px;top:468px;font:800 34px Montserrat;color:#4b5666}
+.b{position:absolute;left:70px;height:84px;width:880px}
+.b b{position:absolute;left:0;top:6px;font-size:72px;line-height:78px;font-weight:400}
+.b i{position:absolute;left:160px;top:0;height:84px;border-radius:0 12px 12px 0}
+.b s{position:absolute;top:6px;text-decoration:none;font-size:72px;line-height:78px}
+</style><div id="h"></div><div id="u">₹ crore left for the IPL 2027 auction</div><div id="r"></div><script src="common.js"></script><script>
+const Q=[["CSK",28.05,"#f5c400"],["DC",39.5,"#2561c9"],["GT",8.75,"#1b2a49"],["KKR",41.65,"#4b2a86"],["LSG",47.45,"#00a3c7"],["MI",30.25,"#0a4ea2"],["PBKS",18.6,"#e0202e"],["RR",27.05,"#ea2a8c"],["RCB",14.15,"#7d1018"],["SRH",40.15,"#f26a21"]];
+SCN=[["Which team has the most money for the I P L auction?",0],["Gujarat are out first. Under nine crore left!",0],["Bengaluru and Punjab stop next.",0],["Then Rajasthan, Chennai and Mumbai.",0],["Delhi, Hyderabad and Kolkata go close...",0],["But Lucknow win it, with more than forty seven crore!",1],["Who should Lucknow buy? Tell me in the comments.",.8]];
+const V=[0,7.5,12.5,20,31,42.5,47.45,47.45];
+r.innerHTML=Q.map(q=>`<div class="b"><b>${q[0]}</b><i style="background:${q[2]}"></i><s></s></div>`).join("");const B=$$(".b");
+const val=t=>{const[k,u]=at(t);const x=cl(u/(TT[k].d*(k===5?.45:1)));return V[k]+(V[k+1]-V[k])*x};
+// still running: on top in the starting order; stopped: below, richest first
+const rank=(i,v)=>Q.filter((q,j)=>j!==i&&(Q[i][1]>v?(q[1]>v&&j<i):q[1]>Q[i][1])).length;
+function drawAt(t){const v=val(t),[k,u]=at(t);h.innerHTML=k<5?"Who has the<br>most money?":k<6?"Lucknow<br>win it":"Who should<br>Lucknow buy?";
+ h.style.transform=k>=5?`scale(${.9+.1*back(u/.3)})`:"";h.style.transformOrigin="0 50%";
+ B.forEach((e,i)=>{let y=0;for(let j=0;j<10;j++)y+=rank(i,val(Math.max(0,t-j*.035)));y/=10;const x=Math.min(v,Q[i][1]),stop=v>=Q[i][1],w=14+x/47.45*520;
+  const win=k>=5&&Q[i][0]==="LSG";e.style.top=536+y*97+"px";e.style.zIndex=stop?1:2;e.style.opacity=k>=5&&!win?.45:1;
+  e.children[1].style.width=w+"px";e.children[2].style.left=174+w+"px";e.children[2].textContent=stop?Q[i][1].toFixed(2):x.toFixed(1)});}
+function sfx(){const o=[];let p=-1;for(let t=0;t<total();t+=1/60){const n=Q.filter(q=>val(t)>=q[1]).length;if(p>=0&&n>p)o.push([t,n===10?"cheer":"pop",n===10?.6:.6]);p=n}return o}
+</script>

@@ -1,0 +1,12 @@
+<!doctype html><meta charset="utf-8"><link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800&display=block" rel="stylesheet"><style>*{margin:0}body{width:1080px;height:1920px;overflow:hidden;background:#000;color:#fff;font-family:Montserrat;text-align:center}
+img{position:absolute;left:0;top:0;width:1080px;height:1920px}#g{position:absolute;left:0;top:0;width:1080px;height:640px;background:linear-gradient(#05070a 0,#05070ae6 62%,#05070a00)}
+p{position:absolute;left:60px;width:960px}#a{top:196px;font-size:44px;font-weight:700;color:#ffd9a0}#b{top:246px;font-size:134px;font-weight:800;letter-spacing:-5px;line-height:1.15;font-variant-numeric:tabular-nums}#c{top:412px;font-size:38px;font-weight:600;color:#c9d6e2}
+.q #b{font-size:100px;line-height:1.06;letter-spacing:-3px}</style><img id="i"><div id="g"></div><p id="a"></p><p id="b"></p><p id="c"></p><script>
+const S=__SHOTS__,T={GT:["Gujarat Titans",8.75,6,.6],MI:["Mumbai Indians",30.25,9,.6],KKR:["Kolkata Knight Riders",41.65,10,.6],LSG:["Lucknow Super Giants",47.45,14,.95]},$=x=>document.getElementById(x);
+async function frame(f,src){$("i").src=src;await $("i").decode();let k=S.length-1;while(S[k].f0>f)k--;const s=S[k],t=(f-s.f0)/24,x=T[s.k];document.body.className=x?"":"q";
+ if(x){ // the amount rolls up as the last coins land
+  const p=Math.min(1,Math.max(0,(t-.28)/x[3])),lo=x[1]-x[2];$("a").textContent=x[0];$("b").textContent="₹"+(lo+x[2]*p).toFixed(2)+" crore";$("c").textContent=s.k==="LSG"?"The most money left for the IPL 2027 auction":"left for the IPL 2027 auction"}
+ else if(s.k==="hook"){$("a").textContent="IPL 2027 auction";$("b").innerHTML="Which team has the most money?";$("c").textContent=""}
+ else{$("a").textContent="Lucknow have ₹47.45 crore";$("b").innerHTML="Who should<br>they buy?";$("c").textContent=""}
+ const o=k&&t<.25?t/.25:1;["a","b","c"].forEach(n=>{$(n).style.opacity=o;$(n).style.transform=`translateY(${(1-o)*(1-o)*26}px)`})}
+</script>

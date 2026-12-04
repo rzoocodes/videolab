@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Players 3D</title>
+<style>
+html,body{margin:0;height:100%;background:#e9edf3;overflow:hidden}
+#wrap{position:absolute;left:0;top:0;width:880px;height:692px;border-radius:24px;overflow:hidden;background:#cfe0f2}
+canvas{display:block}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js"}}</script>
+</head>
+<body>
+<div id="wrap"></div>
+<script type="module">
+import * as THREE from "three";
+const W = 880, H = 692, wrap = document.getElementById("wrap");
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(2, devicePixelRatio)); renderer.setSize(W, H);
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+wrap.appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+scene.background = new THREE.Color("#bcd3ea");
+scene.fog = new THREE.Fog("#bcd3ea", 140, 260);
+const camera = new THREE.PerspectiveCamera(40, W / H, 1, 600);
+const CAM = new URLSearchParams(location.search).get("cam");
+if (CAM === "close") { camera.position.set(9, 9, 6); camera.lookAt(0, 1.5, -9); } else { camera.position.set(0, 40, 66); camera.lookAt(0, 0, -4); }
+
+scene.add(new THREE.HemisphereLight("#ffffff", "#3f6b47", 1.1));
+const sun = new THREE.DirectionalLight("#fff6e0", 2.2);
+sun.position.set(-40, 80, 30); sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+Object.assign(sun.shadow.camera, { left: -75, right: 75, top: 75, bottom: -75, near: 10, far: 220 });
+scene.add(sun);
+
+/* ---------- ground */
+const R = 65;
+function grassTex() {
+  const c = document.createElement("canvas"); c.width = c.height = 1024; const g = c.getContext("2d");
+  for (let i = 0; i < 16; i++) { g.fillStyle = i % 2 ? "#3c9a5c" : "#358f55"; g.fillRect(i * 64, 0, 64, 1024); }
+  g.strokeStyle = "rgba(255,255,255,.55)"; g.lineWidth = 3; g.setLineDash([18, 16]);
+  g.beginPath(); g.arc(512, 512, 512 * 30 / R, 0, Math.PI * 2); g.stroke();
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
+}
+const field = new THREE.Mesh(new THREE.CircleGeometry(R, 96), new THREE.MeshLambertMaterial({ map: grassTex() }));
+field.rotation.x = -Math.PI / 2; field.receiveShadow = true; scene.add(field);
+const outer = new THREE.Mesh(new THREE.RingGeometry(R, R + 6, 96), new THREE.MeshLambertMaterial({ color: "#2c7347" }));
+outer.rotation.x = -Math.PI / 2; outer.position.y = -.01; outer.receiveShadow = true; scene.add(outer);
+const rope = new THREE.Mesh(new THREE.TorusGeometry(R, .35, 8, 128), new THREE.MeshLambertMaterial({ color: "#ffffff" }));
+rope.rotation.x = Math.PI / 2; rope.position.y = .3; scene.add(rope);
+// stands: tiers with a speckled crowd
+function crowdTex() {
+  const c = document.createElement("canvas"); c.width = 2048; c.height = 128; const g = c.getContext("2d");
+  g.fillStyle = "#7c8ba1"; g.fillRect(0, 0, 2048, 128);
+  const cols = ["#e2e8f0", "#f59e0b", "#3b82f6", "#facc15", "#ef4444", "#94a3b8", "#166534", "#f8fafc"];
+  for (let i = 0; i < 4000; i++) { g.fillStyle = cols[(Math.random() * cols.length) | 0]; g.globalAlpha = .7; g.fillRect(Math.random() * 2048, Math.random() * 128, 2, 3); }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.RepeatWrapping; t.repeat.x = 3; return t;
+}
+const stands = new THREE.Mesh(new THREE.CylinderGeometry(R + 22, R + 7, 12, 96, 1, true), new THREE.MeshLambertMaterial({ map: crowdTex(), side: THREE.BackSide }));
+stands.position.y = 5; scene.add(stands);
+// pitch, creases, stumps
+const pitch = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 22), new THREE.MeshLambertMaterial({ color: "#d8bd88" }));
+pitch.rotation.x = -Math.PI / 2; pitch.position.set(0, .02, 0); pitch.receiveShadow = true; scene.add(pitch);
+for (const z of [-8.8, 8.8]) { const l = new THREE.Mesh(new THREE.PlaneGeometry(3.6, .12), new THREE.MeshBasicMaterial({ color: "#fff" })); l.rotation.x = -Math.PI / 2; l.position.set(0, .03, z); scene.add(l); }
+function stumps(z) { const g = new THREE.Group(); for (const x of [-.12, 0, .12]) { const s = new THREE.Mesh(new THREE.CylinderGeometry(.035, .035, .72, 8), new THREE.MeshLambertMaterial({ color: "#f5ecd0" })); s.position.set(x, .36, 0); s.castShadow = true; g.add(s); } g.position.z = z; scene.add(g); return g; }
+stumps(-10); stumps(10);
+
+/* ---------- people: low-poly bodies with jointed limbs */
+const SKIN = ["#c68a5e", "#e0ac83", "#8d5a3b", "#f1c7a3"];
+const mat = c => new THREE.MeshLambertMaterial({ color: c });
+function limb(len, rad, color) {           // a pivot at the joint with the limb hanging down
+  const pivot = new THREE.Group();
+  const m = new THREE.Mesh(new THREE.CapsuleGeometry(rad, len - rad * 2, 4, 8), mat(color));
+  m.position.y = -len / 2; m.castShadow = true; pivot.add(m); pivot.mesh = m; return pivot;
+}
+function person({ shirt, trousers = "#f8fafc", accent, skin, helmet = false, cap = true, bat = false, pads = false, gloves = false, hat = false }) {
+  const p = new THREE.Group(), body = new THREE.Group(); p.add(body); body.position.y = 1.0;
+  const legC = pads ? "#ffffff" : trousers;
+  // legs: hip -> knee
+  p.legs = [-.13, .13].map(x => { const hip = limb(.48, .1, trousers); hip.position.set(x, 0, 0); const knee = limb(.5, .085, legC); knee.position.y = -.48; hip.add(knee); hip.knee = knee;
+    const shoe = new THREE.Mesh(new THREE.BoxGeometry(.13, .08, .26), mat("#f1f5f9")); shoe.position.set(0, -.5, .05); shoe.castShadow = true; knee.add(shoe); body.add(hip); return hip; });
+  if (pads) p.legs.forEach(h => { const pad = new THREE.Mesh(new THREE.BoxGeometry(.2, .55, .12), mat("#ffffff")); pad.position.set(0, -.26, .08); pad.castShadow = true; h.knee.add(pad); });
+  const torso = new THREE.Mesh(new THREE.CapsuleGeometry(.2, .42, 4, 10), mat(shirt)); torso.position.y = .42; torso.scale.set(1.15, 1, .75); torso.castShadow = true; body.add(torso);
+  const trim = new THREE.Mesh(new THREE.TorusGeometry(.13, .035, 6, 16), mat(accent)); trim.rotation.x = Math.PI / 2; trim.position.y = .78; body.add(trim);
+  const head = new THREE.Mesh(new THREE.SphereGeometry(.15, 14, 12), mat(skin)); head.position.y = .97; head.castShadow = true; body.add(head);
+  if (helmet) { const h = new THREE.Mesh(new THREE.SphereGeometry(.18, 14, 10, 0, Math.PI * 2, 0, Math.PI * .6), mat(accent)); h.position.y = 1.0; body.add(h);
+    const grille = new THREE.Mesh(new THREE.TorusGeometry(.13, .015, 4, 12, Math.PI), mat("#cbd5e1")); grille.position.set(0, .94, .1); grille.rotation.set(.3, 0, Math.PI); body.add(grille); }
+  else if (hat) { const brim = new THREE.Mesh(new THREE.CylinderGeometry(.27, .27, .02, 16), mat("#f8fafc")); brim.position.y = 1.07; body.add(brim); const top = new THREE.Mesh(new THREE.CylinderGeometry(.14, .16, .14, 14), mat("#f8fafc")); top.position.y = 1.14; body.add(top); }
+  else if (cap) { const c = new THREE.Mesh(new THREE.SphereGeometry(.16, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), mat(accent)); c.position.y = 1.0; body.add(c);
+    const peak = new THREE.Mesh(new THREE.BoxGeometry(.2, .02, .16), mat(accent)); peak.position.set(0, 1.0, .17); body.add(peak); }
+  p.arms = [-.27, .27].map(x => { const sh = limb(.36, .065, shirt); sh.position.set(x, .74, 0); const el = limb(.34, .055, skin); el.position.y = -.36; sh.add(el); sh.elbow = el;
+    if (gloves) { const gl = new THREE.Mesh(new THREE.SphereGeometry(.08, 8, 6), mat("#f8fafc")); gl.position.y = -.36; el.add(gl); }
+    body.add(sh); return sh; });
+  if (bat) { const b = new THREE.Group(); const blade = new THREE.Mesh(new THREE.BoxGeometry(.11, .55, .05), mat("#e3c18c")); blade.position.y = -.45; blade.castShadow = true;
+    const handle = new THREE.Mesh(new THREE.CylinderGeometry(.02, .02, .3, 6), mat("#1f2937")); handle.position.y = -.08; b.add(blade, handle); p.arms[1].elbow.add(b); b.position.y = -.34; p.bat = b; }
+  p.body = body; p.scale.setScalar(2.6);   // bigger than life so they read on a stream
+  p.traverse(o => { if (o.isMesh) o.castShadow = true; });
+  scene.add(p); return p;
+}
+function pose(p, k) {
+  const [L, Rl] = p.legs, [la, ra] = p.arms;
+  if (k === "ready") { p.body.position.y = .92; L.rotation.x = -.35; Rl.rotation.x = -.35; L.knee.rotation.x = .6; Rl.knee.rotation.x = .6; L.rotation.z = .12; Rl.rotation.z = -.12;
+    p.body.children.forEach(() => {}); la.rotation.x = -.7; ra.rotation.x = -.7; la.elbow.rotation.x = -.6; ra.elbow.rotation.x = -.6; }
+  if (k === "keeper") { p.body.position.y = .62; L.rotation.x = -1.1; Rl.rotation.x = -1.1; L.knee.rotation.x = 1.9; Rl.knee.rotation.x = 1.9; L.rotation.z = .35; Rl.rotation.z = -.35;
+    la.rotation.x = -1.2; ra.rotation.x = -1.2; la.rotation.z = -.2; ra.rotation.z = .2; }
+  if (k === "stance") { p.body.position.y = .95; L.rotation.z = .1; Rl.rotation.z = -.1; L.knee.rotation.x = .25; Rl.knee.rotation.x = .25; p.body.rotation.y = Math.PI / 2;
+    la.rotation.x = -.5; ra.rotation.x = -.5; la.rotation.z = .3; ra.rotation.z = -.1; ra.elbow.rotation.x = -.3; }
+  if (k === "stand") { p.body.position.y = 1.0; la.rotation.z = -.08; ra.rotation.z = .08; }
+}
+function run(p, t, speed = 1) {  // run cycle
+  const s = Math.sin(t * 9 * speed), c = Math.cos(t * 9 * speed);
+  p.legs[0].rotation.x = s * .8; p.legs[1].rotation.x = -s * .8;
+  p.legs[0].knee.rotation.x = Math.max(0, -c) * 1.2 + .2; p.legs[1].knee.rotation.x = Math.max(0, c) * 1.2 + .2;
+  p.arms[0].rotation.x = -s * .7; p.arms[1].rotation.x = s * .7; p.arms[0].elbow.rotation.x = -.9; p.arms[1].elbow.rotation.x = -.9;
+  p.body.position.y = 1.0 + Math.abs(s) * .06; p.body.rotation.x = .18;
+}
+
+/* ---------- teams */
+const ENG = { shirt: "#1e3a8a", trousers: "#1e3a8a", accent: "#dc2626" }, AUS = { shirt: "#facc15", trousers: "#166534", accent: "#166534" };
+const at = (a, r) => [r * Math.cos(a), -10 + r * Math.sin(a)];
+const PI = Math.PI;
+const SPOTS = { point: at(PI + .06, 24), cover: at(PI - .55, 28), midoff: at(PI / 2 + .42, 30), midon: at(PI / 2 - .42, 30), midwicket: at(.5, 27), squareleg: at(-.12, 24),
+  fineleg: at(-PI / 2 + .5, 48), thirdman: at(-PI / 2 - .55, 48), longon: at(PI / 2 - .28, 58), deepmid: at(.62, 52) };
+const fielders = Object.entries(SPOTS).map(([k, [x, z]], i) => { const f = person({ ...ENG, skin: SKIN[i % 4] }); f.position.set(x, 0, z); f.lookAt(0, 0, -10); pose(f, "ready"); f.phase = Math.random() * 6; return f; });
+const keeper = person({ ...ENG, skin: SKIN[1], gloves: true, pads: true }); keeper.position.set(0, 0, -14.5); keeper.lookAt(0, 0, 10); pose(keeper, "keeper");
+const striker = person({ ...AUS, skin: SKIN[3], helmet: true, cap: false, bat: true, pads: true, gloves: true }); striker.position.set(.5, 0, -9.3); striker.rotation.y = 0; pose(striker, "stance");
+const nonstriker = person({ ...AUS, skin: SKIN[0], helmet: true, cap: false, bat: true, pads: true, gloves: true }); nonstriker.position.set(-1.6, 0, 9.6); pose(nonstriker, "stand");
+const umpire = person({ shirt: "#f8fafc", trousers: "#111827", accent: "#111827", skin: SKIN[2], cap: false, hat: true }); umpire.position.set(-.3, 0, 12.5); umpire.rotation.y = PI; pose(umpire, "stand");
+const bowler = person({ ...ENG, skin: SKIN[1] });
+const ball = new THREE.Mesh(new THREE.SphereGeometry(.22, 12, 10), new THREE.MeshLambertMaterial({ color: "#dc2626" })); ball.castShadow = true; scene.add(ball);
+
+/* ---------- loop: the bowler runs in and bowls, the ball goes to the striker */
+const clock = new THREE.Clock(), T0 = Number(new URLSearchParams(location.search).get("t") || 0);
+function frame() {
+  const t = clock.getElapsedTime() + T0, cyc = t % 4.2;
+  fielders.forEach(f => { f.body.position.y = .92 + Math.sin(t * 2 + f.phase) * .015; });
+  if (cyc < 2.4) { const k = cyc / 2.4; bowler.position.set(1.2, 0, 30 - 19 * k); bowler.rotation.y = PI; run(bowler, t); ball.position.set(1.2 + .5, 2.2 + Math.sin(t * 9) * .1, bowler.position.z - .3); }
+  else if (cyc < 2.8) { const k = (cyc - 2.4) / .4; bowler.position.set(1.0, 0, 11 - k); bowler.body.rotation.x = .3 * k; bowler.arms[1].rotation.x = -PI * (.4 + 1.4 * k); bowler.arms[0].rotation.x = -1.5 + k;
+    ball.position.set(1.4, 4.2, 10.5); }
+  else if (cyc < 3.3) { const k = (cyc - 2.8) / .5; ball.position.set(1.4 - 1.0 * k, 4.2 * (1 - k) + Math.max(0, (k - .6)) * 3 + .25, 10.5 - 19.5 * k); run(bowler, t, .5); bowler.position.z = 10 - k * 2; }
+  else { bowler.position.z = 8 - (cyc - 3.3) * 2; run(bowler, t, .3); ball.position.set(.4, .3, -9.2); }
+  renderer.render(scene, camera); requestAnimationFrame(frame);
+}
+frame();
+</script>
+</body>
+</html>

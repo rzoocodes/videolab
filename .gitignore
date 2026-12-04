@@ -1,0 +1,49 @@
+.venv/
+__pycache__/
+*.egg-info/
+output/
+inbox/
+.env
+macapp/build/
+
+# YouTube sign-in for the cricket channel (VideoLab)
+.youtube/
+
+# downloaded reference data (Cricsheet history)
+projects/*/data/
+
+# secrets
+.env*
+client_secret*.json
+*token*.json
+aitum*.json*
+*.pem
+*.key
+
+# big or made by VideoLab (code only in git)
+projects/
+media/
+.cache/
+.agents/
+node_modules/
+.DS_Store
+*.mp4
+*.mov
+*.webm
+*.wav
+*.mp3
+*.m4a
+*.glb
+*.blend*
+*.zip
+*.log
+experiments/**/*.png
+experiments/**/*.jpg
+locked/**/*.png
+locked/**/*.jpg
+
+# not ours to publish
+proxima-*.otf
+*.pdf
+design/mockups/img/
+.claude/

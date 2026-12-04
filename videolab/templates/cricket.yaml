@@ -1,0 +1,49 @@
+# Cricket recaps: animated videos drawn from match facts (no broadcast footage, no logos).
+# Three ways in (all: videolab -p <project> process <input>):
+#   inbox/<match>.txt         pasted scorecard / notes  -> Claude writes the recap (output/<match>/match.json)
+#   inbox/<match>/            folder with notes and/or a feed recorded by `videolab -p <project> record <match>`
+#   inbox/<match>.json        a finished match file (render only)
+channel:
+  name: "Cricket Recaps"
+  handle: null            # e.g. "@yourchannel" (shown top-right on the long video)
+  style: "Hindi cricket recaps, tactics and stats"
+  hashtags: ["#cricket", "#TeamIndia"]
+  tags: ["cricket", "cricket hindi"]
+
+source:
+  type: cricket
+
+cricket:
+  voices: {}              # e.g. {hi: hm_omega}; Kokoro Hindi voices: hm_omega, hm_psi, hf_alpha, hf_beta
+  speed: 1.05
+  captions: true
+  minutes: "2-3"          # narration length Claude aims for when it writes the recap
+  shorts: 1               # Shorts per recap
+  feed_url: http://127.0.0.1:8000/api/score-feed   # Stream Desk score feed (for `videolab record`)
+  resolution: "1080"      # 1080 or 4k
+  # live stream (videolab live)
+  live_writer: claude     # claude = Claude writes every line (needs ANTHROPIC_API_KEY); templates = built-in lines
+  live_model: claude-opus-5-5
+  live_effort: low        # low keeps each line quick; medium/high think longer
+  live_voice: edge        # edge = Microsoft Madhur (free, online); kokoro = offline voice
+  live_edge_voice: prabhat   # shortlist: prabhat (male, Hinglish) · neerja (female, Hinglish, expressive) · swara (female, Hindi)
+  live_edge_rate: "+10%"
+  live_commentators: [prabhat, swara]   # two-person box: first calls the balls, second reacts/analyses; one name = solo
+  live_audio_keep_minutes: 30   # voice clips unused this long are deleted from live/audio (checked every 5 min)
+  live_speed: 1.12        # kokoro speaking speed
+  live_chatter: 0.3         # seconds of quiet before the commentator fills in (score, batters, rates); null = only speak on events
+  live_voice_db: -13      # voice loudness (recaps use -18); crowd sound: put crowd.mp3 in this folder to use your own
+
+music:
+  folder: music           # optional background track(s); ducks under the narration
+  volume: 0.16
+  duck: 0.05
+
+ai:
+  enabled: true
+  model: claude-opus-5-5
+  effort: high
+
+paths:
+  inbox: inbox
+  output: output

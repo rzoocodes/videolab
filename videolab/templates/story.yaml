@@ -1,0 +1,39 @@
+# Story -> animated documentary project. Drop a story (.txt or .md) in inbox/ (watch mode) or run:
+#   videolab -p <project> process path/to/story.txt
+channel:
+  name: "My Documentary Channel"
+  style: "cinematic history and current-events documentaries"
+  hashtags: ["#history", "#documentary"]
+  tags: ["history", "documentary"]
+
+source:
+  type: story
+
+story:
+  language: auto          # auto = same language as the story; or en / hi / es / fr / it / pt
+  voices: {}              # e.g. {en: am_michael, hi: hf_alpha}; defaults: en bm_george, hi hm_omega
+  speed: 0.95             # narration speed
+  minutes: null           # null = narrate the story as written; e.g. 8 = expand/condense to ~8 minutes
+  grade: warm             # colour grade: warm | cool | neutral | sepia | bw
+  accent: "#d6aa5a"       # colour of lines, highlights, map glow
+  grain: true             # film grain
+  captions_long: false    # burn captions into the long video too (Shorts always have them; .srt always written)
+  resolution: "1080"      # 1080 or 4k
+  shorts: 2               # Shorts/Reels per story
+
+stock:
+  pexels_key: null        # free key from pexels.com/api (or save it in ~/.config/videolab/pexels_key)
+
+music:
+  folder: music           # background score; ducks under the narration
+  volume: 0.22
+  duck: 0.07
+
+ai:
+  enabled: true
+  model: claude-opus-5-5
+  effort: high
+
+paths:
+  inbox: inbox
+  output: output

@@ -1,0 +1,16 @@
+# VideoLab "Thumbnails" project: drop a screenshot or a clip + the title -> 3 YouTube thumbnails and
+# 3 Shorts/Reels covers only (no video edit). The look (logos, font, HUD blur, colours) comes from a
+# channel project's thumbnail settings, picked per job in the New video form (default below).
+
+source:
+  type: thumb
+
+channel:
+  name: "Thumbnails"
+
+thumb:
+  style: gta6              # channel project whose thumbnail look is used when the form doesn't pick one
+
+paths:
+  inbox: inbox
+  output: output

@@ -1,0 +1,34 @@
+[project]
+name = "videolab"
+version = "0.1.0"
+description = "Automated YouTube edits, thumbnails, Shorts and Reels for gameplay videos"
+requires-python = ">=3.10"
+dependencies = [
+  "anthropic>=2.12",
+  "pydantic>=2.7",
+  "faster-whisper>=1.1",
+  "numpy>=1.26",
+  "pillow>=10.0",
+  "pyyaml>=6.0",
+  "fastapi>=0.110",
+  "uvicorn>=0.29",
+  "python-multipart>=0.0.9",
+  "beautifulsoup4>=4.12",
+  "requests>=2.31",
+    "edge-tts>=7",
+    "obsws-python>=1.7",
+]
+
+[project.scripts]
+videolab = "videolab.cli:main"
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+packages = ["videolab", "videolab.live"]
+
+[tool.setuptools.package-data]
+videolab = ["templates/*.yaml", "ui_static/*"]
+"videolab.live" = ["static/*"]

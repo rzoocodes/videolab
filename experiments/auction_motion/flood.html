@@ -1,0 +1,46 @@
+<!doctype html><meta charset="utf-8"><link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@700;800;900&display=block" rel="stylesheet"><style>
+*{margin:0;box-sizing:border-box}body{width:1080px;height:1920px;overflow:hidden;background:#0e1530;color:#fff;font-family:Montserrat;font-weight:900;position:relative}
+.ab,.pn,.st,.br{position:absolute}.pn{left:0;top:0;width:1080px;height:1920px}.m{overflow:hidden}.m>span{display:block;white-space:nowrap}
+#hk{left:70px;top:190px;font-size:168px;line-height:1.0;letter-spacing:-8px}#hk .m{padding:0 12px 24px 0;margin-bottom:-18px}
+#bk{left:70px;width:900px}#nm{height:164px;margin-bottom:-14px;font-size:118px;line-height:146px;letter-spacing:-5px;position:relative}#nm span{position:absolute;left:0}
+#od{display:flex;height:262px;font-size:270px;line-height:262px;letter-spacing:0;margin-left:-8px}.d{overflow:hidden;height:262px}.d i{display:block;font-style:normal;text-align:center;height:262px;width:186px}
+.rw{position:absolute;left:0;white-space:nowrap;font-size:330px;line-height:290px;letter-spacing:-14px;color:#fff;opacity:.15;height:290px}.st b{position:absolute;top:22px;left:0;right:0;text-align:center;font-size:36px;letter-spacing:-1px}
+#cr{font-size:58px;font-weight:800;margin-top:6px}
+#q{left:70px;top:190px;font-size:124px;line-height:1.02;letter-spacing:-5px}#q .m{padding:0 10px 18px 0;margin-bottom:-12px}
+.br b{position:absolute;left:100%;margin-left:18px;top:0;line-height:82px;font-size:54px;letter-spacing:-2px}.br u{position:absolute;left:18px;top:0;line-height:82px;font-size:46px;text-decoration:none;letter-spacing:-1px}
+</style><div id="s"></div><div id="p"></div><div id="hk" class="ab"></div><div id="bk" class="ab"><div id="nm" class="m"></div><div id="od"></div><div id="cr">₹ crore left to spend</div></div><div id="f"></div><div id="q" class="ab"></div><script>
+// money left in ₹ crore: iplt20.com/auction, 4 Dec 2026
+const Q=[["GT","Gujarat",8.75,"#2c4a86"],["RCB","Bengaluru",14.15,"#b3121d"],["PBKS","Punjab",18.6,"#e23a2e"],["RR","Rajasthan",27.05,"#e0257f"],["CSK","Chennai",28.05,"#c58300"],["MI","Mumbai",30.25,"#0b5fc4"],["DC","Delhi",39.5,"#2f3fc0"],["SRH","Hyderabad",40.15,"#e8590c"],["KKR","Kolkata",41.65,"#5a2ca0"],["LSG","Lucknow",47.45,"#0086a8"]];
+const B=60/97,H0=4*B,END=27*B,TOT=33*B,st=i=>H0+i*2*B,Z=1500,PX=28.6,$=x=>document.getElementById(x);
+const cl=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),eo=x=>1-Math.pow(1-cl(x),4),ei=x=>Math.pow(cl(x),3),io=x=>{x=cl(x);return x<.5?8*x**4:1-Math.pow(-2*x+2,4)/2},sp=x=>x<=0?0:1-Math.exp(-8.5*x)*(Math.cos(10*x)+.6*Math.sin(10*x));
+const lines=(e,a)=>e.innerHTML=a.map(x=>`<div class="m"><span>${x}</span></div>`).join("");
+lines($("hk"),["Which","team has","the most",'<font color="#ffc83a">money?</font>']);lines($("q"),["Who should",'<font color="#ffc83a">Lucknow</font> buy?']);
+$("s").innerHTML=Q.map((q,i)=>`<div class="st" style="left:${i*108}px;width:108.5px;bottom:0;overflow:hidden;background:${q[3]}"><b>${q[0]}</b></div>`).join("");
+$("p").innerHTML=Q.map(q=>`<div class="pn" style="background:${q[3]}">${[0,1,2,3,4].map(()=>`<div class="rw">${(q[0]+" ").repeat(14)}</div>`).join("")}</div>`).join("");$("nm").innerHTML=Q.map(q=>`<span>${q[1]}</span>`).join("");
+const dig=[...Array(12).keys()].map(n=>`<i>${n%10}</i>`).join("");$("od").innerHTML=`<div class="d" id="d3"><div>${dig}</div></div><div class="d"><div>${dig}</div></div><div style="width:74px;text-align:center">.</div><div class="d"><div>${dig}</div></div><div class="d"><div>${dig}</div></div>`;
+$("f").innerHTML=Q.map((q,i)=>`<div class="br" style="background:${q[3]}"><b>${q[2].toFixed(2)}</b><u>${q[0]}</u></div>`).join("");
+const K=s=>[...document.querySelectorAll(s)],ST=K(".st"),PN=K(".pn"),NM=K("#nm span"),DG=K(".d"),BR=K(".br"),HK=K("#hk span"),QQ=K("#q span");
+const top_=(i,t)=>{const u=t-st(i);return u<=0?2100:2100-(2100-(Z-Q[i][2]*PX))*sp(u)};
+const val=t=>{let v=0;Q.forEach((q,i)=>{const a=i?Q[i-1][2]:0;v+=(q[2]-a)*eo((t-st(i)-.04)/.62)});return v};
+function drawAt(t){
+ // opening: ten team bars jump on every beat
+ const hb=t/B,ph=hb%1,bt=Math.floor(hb),out=ei((t-H0+.12)/.3);
+ ST.forEach((e,i)=>{const a=k=>150+470*Math.abs(Math.sin(i*2.3+k*1.9+.6)),h=a(bt-1)+(a(bt)-a(bt-1))*eo(ph*1.7);e.style.height=(t<H0+.5?h*(1-out):0)+"px"});
+ HK.forEach((e,i)=>{e.style.transform=`translateY(${-ei((t-H0+.2-i*.03)/.24)*125}%) scale(${i===bt%4&&t<H0?1+.05*Math.exp(-ph*6):1})`;e.style.transformOrigin="0 70%"});$("hk").style.display=t<H0+.3?"":"none";
+ // the flood: a tilted edge that levels out as it slows
+ let edge=2100;const e2=t-END;PN.forEach((e,i)=>{const y=top_(i,t),v=(top_(i,t+.01)-top_(i,t-.01))/.02,s=cl(v*.045,-190,190)*(i%2?1:-1);edge=Math.min(edge,y);
+  const vis=t>st(i)&&(i===9||t<st(i+1)+.8)&&e2<0;e.style.display=vis?"":"none";const oy=y+(i<3?30:590);if(vis)[...e.children].forEach((w,n)=>{w.style.top=oy+n*290+'px';w.style.transform=`translateX(${n%2?-1500+(t-st(i))*330:-200-(t-st(i))*330}px)`});e.style.clipPath=`polygon(0 ${y-s}px,540px ${y+Math.abs(s)*.12}px,1080px ${y+s}px,1080px 1920px,0 1920px)`});
+ // one number, pushed up by the edge until it reaches the top, then the colour rises behind it
+ const on=t>H0-.02,w3=io((t-st(3)-.02)/.5),by=(edge-36-486)*(1-w3)+(edge+50)*w3,ex=ei((t-END+.22)/.22);$("bk").style.display=on&&t<END+.02?"":"none";$("bk").style.top=Math.min(by,1010)+"px";$("bk").style.transform=`translateX(${-ex*1100}px)`;$("bk").style.opacity=cl((t-H0)/.15);
+ NM.forEach((e,i)=>{const a=eo((t-st(i)-.03)/.3),b=i<9?ei((t-st(i+1)+.06)/.16):0;e.style.transform=`translateY(${(1-a)*110-b*110}%)`;e.style.visibility=t>st(i)&&b<1?"":"hidden"});
+ const x=val(t)*100+1e-6,ps=[3,2,1,0].map(k=>{const p=10**k,f=Math.floor(x/p)%10,low=(x%p)/p,c=k?cl((low-(1-10/p*1))/(10/p)):0;return k?f+(k===1?cl(low*10-9):cl((low*p-(p-1)))):Math.abs(x-Math.round(x))<.02?Math.round(x)%10:x%10});
+ DG.forEach((e,i)=>e.firstChild.style.transform=`translateY(${-ps[i]*262}px)`);$("d3").style.width=190*eo((val(t)-9.2)/.8)+"px";
+ const l=st(9),pu=t>l?1+.06*Math.exp(-((t-l-.62)%B+B)%B*7)*(t>l+.6):1;$("od").style.transform=`scale(${pu})`;$("od").style.transformOrigin="0 60%";
+ // the end: Lucknow's colour folds into its bar and the other nine rise beside it
+ BR.forEach((e,i)=>{const n=9-i,p=i===9?io(e2/.55):sp((e2-.2-n*.045)/1.1),Y=512+n*94,W1=Q[i][2]*14.6,y0=Z-Q[9][2]*PX;e.style.display=e2>=0?"":"none";
+  if(i===9)Object.assign(e.style,{left:70*p+"px",width:1080+(W1-1080)*p+"px",top:y0+(Y-y0)*p+"px",height:1920-y0+(82-1920+y0)*p+"px"});else Object.assign(e.style,{left:"70px",width:W1*p+"px",top:Y+"px",height:"82px",visibility:p>0?"":"hidden"});
+  e.children[0].style.opacity=e.children[1].style.opacity=cl((e2-.45-n*.045)/.2)});
+ QQ.forEach((e,i)=>e.style.transform=`translateY(${(1-eo((e2-.3-i*.09)/.45))*125}%)`);$("q").style.display=e2>=0?"":"none"}
+window.VO=[[.1,"Which I P L team has the most money?"],...Q.slice(0,9).map((q,i)=>[st(i)+.05,q[1]+"."]),[st(9)+.05,"Lucknow! Forty seven crore!"],[END+.35,"So who should they buy?"]];
+window.FX=[...Q.map((q,i)=>[st(i)-.1,"whoosh",i===9?.5:.28]),...Q.map((q,i)=>[st(i)+.02,"thud",i===9?1:.5]),[st(9)+.3,"cheer",.45],[END-.05,"whoosh",.4],...Q.map((q,i)=>[END+.25+i*.045,"pop",.14])];
+</script>

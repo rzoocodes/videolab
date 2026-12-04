@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Ground replay</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@500;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+/* Upright (1080x1920) Shorts/Reels: big moments replayed on the stream's field view. Driven by window.runReplay(spec);
+   all motion runs on JS timers so a fake clock can capture exact frames (no CSS transitions or animations). */
+:root{--bat:#1d4ed8;--bat2:#ff9933;--bowl:#166534;--bowl2:#e5e7eb;--ink:#f8fafc;--muted:rgba(226,232,240,.72)}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:1080px;height:1920px;overflow:hidden;background:#06101f;color:var(--ink);font-family:Inter,sans-serif}
+#bg{position:absolute;inset:0;background:radial-gradient(ellipse 120% 60% at 50% 0%,#17305c 0%,#0a1630 45%,#050b18 100%)}
+#top{position:absolute;left:44px;right:44px;top:40px;height:56px;display:flex;align-items:center;gap:16px;font-weight:800;font-size:26px;letter-spacing:.06em}
+#top .live{display:flex;align-items:center;gap:10px;color:#fff}#top .live i{width:16px;height:16px;border-radius:50%;background:#ef4444;display:block}
+#top .ev{margin-left:auto;color:var(--muted);font-weight:700;font-size:24px;letter-spacing:.04em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:640px}
+/* scoreboard */
+#sb{position:absolute;left:44px;right:44px;top:118px;height:220px;border-radius:32px;overflow:hidden;display:flex;background:#0f1b33;box-shadow:0 24px 60px rgba(0,0,0,.45)}
+#sb .side{width:26px;background:linear-gradient(180deg,var(--bat),var(--bat2))}
+#sb .main{flex:1;padding:22px 34px;display:flex;flex-direction:column;justify-content:center;gap:6px}
+#sb .row{display:flex;align-items:baseline;gap:22px}
+#sb .team{font-size:40px;font-weight:900;letter-spacing:.04em}
+#sb .score{font-family:"Space Grotesk",Inter,sans-serif;font-weight:700;font-size:112px;line-height:1}
+#sb .ov{font-size:34px;font-weight:700;color:var(--muted)}
+#sb .ctx{font-size:30px;font-weight:700;color:#fde047;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* field */
+#fieldwrap{position:absolute;left:0;right:0;top:350px;height:960px}
+#fv{position:absolute;inset:0;perspective:1700px;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.fvsvg{width:100%;height:112%;transform:rotateX(26deg) translateY(-2%);transform-origin:50% 55%}
+#fcap,#fset{display:none}
+/* moment card */
+#card{position:absolute;left:44px;right:44px;top:1330px;height:430px;border-radius:36px;background:#0f1b33;box-shadow:0 24px 60px rgba(0,0,0,.5);padding:34px 40px;display:flex;flex-direction:column;gap:10px;overflow:hidden}
+#card .chip{align-self:flex-start;font-size:26px;font-weight:800;letter-spacing:.08em;padding:8px 18px;border-radius:999px;background:rgba(255,255,255,.1);color:var(--muted)}
+#card .word{font-family:"Space Grotesk",Inter,sans-serif;font-weight:700;font-size:150px;line-height:1;letter-spacing:.02em;transform-origin:left center}
+#card .who{font-size:58px;font-weight:900;line-height:1.05;text-transform:uppercase;letter-spacing:.02em}
+#card .det{font-size:34px;font-weight:600;color:var(--muted);line-height:1.25}
+#card .glow{position:absolute;inset:0;pointer-events:none;opacity:0}
+/* footer */
+#foot{position:absolute;left:44px;right:44px;top:1784px;height:70px;display:flex;align-items:center;gap:20px}
+#foot .hl{font-size:30px;font-weight:900;letter-spacing:.08em;color:#fde047;white-space:nowrap}
+#foot .dots{margin-left:auto;display:flex;gap:10px}#foot .dots i{width:22px;height:22px;border-radius:50%;background:rgba(255,255,255,.18);display:block}
+#foot .dots i.on{background:#fde047}
+#bar{position:absolute;left:0;right:0;bottom:0;height:12px;background:rgba(255,255,255,.12)}#bar i{display:block;height:100%;width:0;background:#fde047;box-shadow:0 0 18px #fde047}
+/* intro / outro */
+.over{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:28px;text-align:center;opacity:0;padding:0 70px}
+#intro{background:linear-gradient(160deg,var(--ta) 0%,var(--ta) 49.6%,var(--tb) 50.4%,var(--tb) 100%)}
+#intro .vs{display:flex;flex-direction:column;align-items:center;gap:18px}
+#intro .t{font-size:var(--isz,118px);font-weight:900;line-height:.95;letter-spacing:.01em;text-shadow:0 8px 30px rgba(0,0,0,.4)}
+#intro .v{width:150px;height:150px;border-radius:50%;background:#fde047;color:#111;font-size:66px;font-weight:900;display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 12px rgba(0,0,0,.25)}
+#intro .ev{font-size:38px;font-weight:800;letter-spacing:.08em;color:#fff;opacity:.9;text-transform:uppercase}
+#intro .hl{margin-top:30px;font-size:84px;font-weight:900;line-height:1;background:#fde047;color:#111;padding:20px 36px;border-radius:24px;transform-origin:center}
+#outro{background:rgba(5,11,24,.92)}
+#outro .res{font-size:96px;font-weight:900;line-height:1.02;text-transform:uppercase}
+#outro .ask{font-size:52px;font-weight:800;color:#fde047;line-height:1.2}
+#outro .h{font-size:40px;font-weight:800;color:var(--muted);letter-spacing:.06em}
+</style>
+</head>
+<body>
+<div id="bg"></div>
+<div id="top"><span class="live"><i></i><span id="handle">RZOO LIVE</span></span><span class="ev" id="ev"></span></div>
+<div id="sb"><div class="side"></div><div class="main">
+  <div class="row"><span class="team" id="sbteam"></span><span class="score" id="sbscore">0/0</span><span class="ov" id="sbov"></span></div>
+  <div class="ctx" id="sbctx"></div></div></div>
+<div id="fieldwrap"><div id="fv"></div><span id="fcap"></span><span id="fset"></span></div>
+<div id="card"><div class="glow" id="glow"></div><span class="chip" id="chip"></span><div class="word" id="word"></div><div class="who" id="who"></div><div class="det" id="det"></div></div>
+<div id="foot"><span class="hl" id="fhl"></span><span class="dots" id="dots"></span></div>
+<div id="bar"><i id="bari"></i></div>
+<div class="over" id="intro"><div class="vs"><div class="t" id="ia"></div><div class="v">VS</div><div class="t" id="ib"></div></div><div class="ev" id="iev"></div><div class="hl" id="ihl"></div></div>
+<div class="over" id="outro"><div class="res" id="ores"></div><div class="ask" id="oask"></div><div class="h" id="oh"></div></div>
+<script src="/static/fieldview.js?v=16"></script>
+<script>
+const $ = id => document.getElementById(id);
+const tw = (ms, fn, ease = t => 1 - Math.pow(1 - t, 3)) => new Promise(res => { const t0 = performance.now();
+  const f = now => { const t = Math.min(1, (now - t0) / ms); fn(ease(t), t); t < 1 ? requestAnimationFrame(f) : res(); }; requestAnimationFrame(f); });
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const back = t => { const c = 1.70158; return 1 + (c + 1) * Math.pow(t - 1, 3) + c * Math.pow(t - 1, 2); };
+let START = 0, TOTAL = 1;
+function progress() { requestAnimationFrame(progress); $("bari").style.width = Math.min(100, (performance.now() - START) / TOTAL * 100) + "%"; }
+
+function teamColours(m, spec) {
+  const T = spec.teams, b = T[m.bat] || {}, w = T[m.bowl] || {};
+  const r = document.documentElement.style;
+  r.setProperty("--bat", b.c1 || "#1d4ed8"); r.setProperty("--bat2", b.c2 || "#ff9933");
+  if (window.fieldView) fieldView.colours(m.bat, m.bowl, c => [(T[c] || {}).c1 || "#334155", (T[c] || {}).c2 || "#94a3b8"]);
+}
+function board(m, spec, after) {
+  $("sbteam").textContent = (spec.teams[m.bat] || {}).short || m.bat;
+  $("sbscore").textContent = after ? m.after : m.before;
+  $("sbov").textContent = `${after ? m.over_after : m.over_before} ov`;
+  $("sbctx").textContent = (after ? m.ctx_after : m.ctx_before) || "";
+}
+async function pulseScore() { await tw(420, t => $("sbscore").style.transform = `scale(${1 + .18 * Math.sin(t * Math.PI)})`); }
+
+async function moment(m, i, spec) {
+  teamColours(m, spec);
+  board(m, spec, false);
+  [...$("dots").children].forEach((d, k) => d.className = k <= i ? "on" : "");
+  // card: who's bowling to whom
+  $("chip").textContent = `OVER ${m.over_label}`;
+  $("word").textContent = ""; $("word").style.transform = "";
+  $("who").textContent = m.matchup; $("det").textContent = m.lead || "";
+  $("glow").style.opacity = 0;
+  tw(380, t => { $("card").style.transform = `translateY(${(1 - t) * 40}px)`; $("card").style.opacity = t; });
+  if (window.fieldView) { fieldView.state(m.state); }
+  await sleep(250);
+  const run = window.fieldView ? fieldView.ball({kind: m.kind, ball: m.ball, dir: m.dir}) : sleep(2500);
+  await run;
+  // result
+  board(m, spec, true); pulseScore();
+  $("word").textContent = m.word; $("word").style.color = m.colour;
+  $("who").textContent = m.who; $("det").textContent = m.det;
+  $("glow").style.background = `radial-gradient(ellipse at 20% 30%, ${m.colour}55, transparent 65%)`;
+  tw(500, t => { $("word").style.transform = `scale(${.4 + .6 * back(t)})`; $("glow").style.opacity = Math.sin(t * Math.PI / 2); }, t => t);
+  await sleep(m.hold || 2200);
+  tw(300, t => { $("card").style.opacity = 1 - t; });
+  await sleep(320);
+}
+
+async function intro(spec) {
+  const o = $("intro"); o.style.opacity = 1;
+  $("ia").textContent = spec.intro.a; $("ib").textContent = spec.intro.b;
+  const L = Math.max(spec.intro.a.length, spec.intro.b.length); document.documentElement.style.setProperty("--isz", (L > 9 ? Math.max(76, 118 * 9 / L) : 118) + "px"); $("iev").textContent = spec.intro.ev; $("ihl").textContent = spec.headline;
+  await Promise.all([
+    tw(600, t => { $("ia").style.transform = `translateX(${(1 - t) * -600}px)`; $("ib").style.transform = `translateX(${(1 - t) * 600}px)`; }),
+    tw(700, t => $("ihl").style.transform = `scale(${Math.max(0, back(t))})`, t => t)]);
+  await sleep(1500);
+  await tw(450, t => o.style.opacity = 1 - t);
+  o.style.opacity = 0;
+}
+async function outro(spec) {
+  const o = $("outro");
+  $("ores").textContent = spec.outro.result; $("oask").textContent = spec.outro.ask; $("oh").textContent = spec.handle;
+  await tw(450, t => { o.style.opacity = t; $("ores").style.transform = `translateY(${(1 - t) * 60}px)`; });
+  await sleep(2600);
+}
+
+window.runReplay = async spec => {
+  window.__done = false;
+  $("handle").textContent = spec.channel || "RZOO LIVE";
+  $("ev").textContent = spec.event || "";
+  $("fhl").textContent = spec.headline;
+  $("dots").innerHTML = spec.moments.map(() => "<i></i>").join("");
+  TOTAL = spec.est_ms || 40000; START = performance.now(); progress();
+  const r = document.documentElement.style;
+  const T = spec.teams, ks = Object.keys(T);
+  r.setProperty("--ta", (T[ks[0]] || {}).c1 || "#1d4ed8"); r.setProperty("--tb", (T[ks[1]] || {}).c1 || "#166534");
+  if (spec.moments[0]) { teamColours(spec.moments[0], spec); board(spec.moments[0], spec, false); }
+  $("card").style.opacity = 0;
+  await intro(spec);
+  for (let i = 0; i < spec.moments.length; i++) await moment(spec.moments[i], i, spec);
+  await outro(spec);
+  window.__elapsed = performance.now() - START;
+  window.__done = true;
+};
+</script>
+</body>
+</html>

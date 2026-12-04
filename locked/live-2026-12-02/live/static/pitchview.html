@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Pitch View (experiment)</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@700&family=Inter:wght@600;800&display=swap" rel="stylesheet">
+<style>
+/* EXPERIMENT: broadcast "behind the bowler" pitch view. Not used by the live stream. */
+html,body{margin:0;width:1920px;height:1080px;overflow:hidden;background:#0b1220;font-family:Inter,sans-serif}
+canvas{display:block}
+#tag{position:absolute;left:40px;top:34px;padding:8px 16px;border-radius:10px;background:rgba(15,23,42,.85);color:#facc15;font-weight:800;font-size:22px;letter-spacing:.12em}
+#cap{position:absolute;left:50%;bottom:46px;transform:translateX(-50%);display:flex;gap:18px;align-items:center;padding:14px 30px;border-radius:16px;
+  background:rgba(15,23,42,.9);color:#fff;font-size:34px;font-weight:800;white-space:nowrap}
+#cap small{font-size:24px;color:#94a3b8;font-weight:600}
+#cap b{color:#facc15}
+#word{position:absolute;left:50%;top:20%;transform:translate(-50%,-50%) scale(.4);opacity:0;font-family:"Space Grotesk",sans-serif;font-size:170px;font-weight:700;color:#fff;
+  -webkit-text-stroke:6px var(--c,#2563eb);paint-order:stroke;text-shadow:0 0 60px var(--c,#2563eb);white-space:nowrap;transition:transform .35s cubic-bezier(.2,.9,.3,1.3),opacity .25s}
+#word.on{opacity:1;transform:translate(-50%,-50%) scale(1)}
+</style>
+</head>
+<body>
+<canvas id="c" width="1920" height="1080"></canvas>
+<div id="tag">PITCH VIEW · EXPERIMENT</div>
+<div id="cap"><span id="capl"></span><small id="caps"></small></div>
+<div id="word"></div>
+<script>
+(() => {
+const W = 1920, H = 1080, cv = document.getElementById("c"), g = cv.getContext("2d");
+// ---------- camera: high behind the bowler, looking down the pitch at the batter
+const CAM = [0, 6.5, -24], TGT = [0, 0.2, 14.5];   // long lens from high behind the bowler, like TV
+const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const norm = a => { const l = Math.hypot(...a); return a.map(v => v / l); };
+const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const FWD = norm(sub(TGT, CAM)), RIGHT = norm(cross([0, 1, 0], FWD)), UP = cross(FWD, RIGHT), F = 4300, CY = H * 0.5;
+function P(x, y, z) {           // world (metres) -> screen; x right, y up, z down the pitch
+  const d = sub([x, y, z], CAM), zc = dot(d, FWD);
+  return {x: W / 2 + F * dot(d, RIGHT) / zc, y: CY - F * dot(d, UP) / zc, s: F / zc, z: zc};
+}
+const lerp = (a, b, t) => a + (b - a) * t, clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+const ease = t => t * t * (3 - 2 * t), easeOut = t => 1 - (1 - t) ** 3;
+
+// ---------- scene state
+let S = null, T0 = 0, ball = null, trail = [], bails = [], stumpsHit = 0, shake = 0;
+const STUMP_X = [-0.11, 0, 0.11], FAR = 20.12;
+
+function quad(pts, fill) { const q = pts.map(p => P(...p)); if (q.some(p => p.z < 0.5)) return; g.beginPath(); q.forEach((p, i) => i ? g.lineTo(p.x, p.y) : g.moveTo(p.x, p.y)); g.closePath(); g.fillStyle = fill; g.fill(); }
+function line(a, b, w, col) { const p = P(...a), q = P(...b); if (p.z < .5 || q.z < .5) return; g.beginPath(); g.moveTo(p.x, p.y); g.lineTo(q.x, q.y); g.lineWidth = w * (p.s + q.s) / 2; g.strokeStyle = col; g.lineCap = "round"; g.stroke(); }
+
+function ground() {
+  const sky = g.createLinearGradient(0, 0, 0, H * .3);
+  sky.addColorStop(0, "#0a1020"); sky.addColorStop(1, "#16243b"); g.fillStyle = sky; g.fillRect(0, 0, W, H);
+  // stands: a band of crowd dots above the far boundary
+  const top = P(0, 9, 90).y, bot = P(0, 0, 85).y;
+  g.fillStyle = "#1b2740"; g.fillRect(0, top, W, bot - top);
+  for (let i = 0; i < 900; i++) { const r = (i * 9301 + 49297) % 233280 / 233280, q = (i * 7919 + 104729) % 233280 / 233280;
+    g.fillStyle = ["#f8fafc", "#facc15", "#60a5fa", "#f87171", "#34d399", "#c084fc"][i % 6]; g.globalAlpha = .55; g.fillRect(r * W, top + q * (bot - top), 3, 3); }
+  g.globalAlpha = 1;
+  // grass with mowing stripes
+  for (let z = -12, k = 0; z < 86; z += 4, k++) quad([[-90, 0, z], [90, 0, z], [90, 0, z + 4], [-90, 0, z + 4]], k % 2 ? "#2f8a45" : "#3a9a50");
+  // boundary rope far away
+  line([-90, 0.05, 84], [90, 0.05, 84], 0.25, "#f8fafc");
+  // the pitch strip, worn patches, creases
+  quad([[-1.52, 0.005, -1.8], [1.52, 0.005, -1.8], [1.52, 0.005, 21.9], [-1.52, 0.005, 21.9]], "#cdb27a");
+  quad([[-0.9, 0.007, 13], [0.9, 0.007, 13], [0.9, 0.007, 17], [-0.9, 0.007, 17]], "rgba(150,115,70,.35)");
+  quad([[-0.7, 0.007, 0.5], [0.7, 0.007, 0.5], [0.7, 0.007, 3], [-0.7, 0.007, 3]], "rgba(150,115,70,.3)");
+  for (const z of [0, FAR]) line([-1.32, .01, z], [1.32, .01, z], .05, "#fff");                     // bowling creases
+  for (const z of [1.22, FAR - 1.22]) line([-1.83, .01, z], [1.83, .01, z], .05, "#fff");          // popping creases
+  for (const [z, d] of [[0, 1.22], [FAR, -1.22]]) for (const x of [-1.32, 1.32]) line([x, .01, z - d * .9], [x, .01, z + d], .05, "#fff");
+}
+function stumps(z, hit) {
+  STUMP_X.forEach((x, i) => {
+    const lean = hit && i === 1 ? ease(clamp(hit)) * 0.5 : hit && i === 0 ? ease(clamp(hit)) * 0.18 : 0;
+    line([x, 0, z], [x + lean * 0.3, 0.71 * Math.cos(lean), z + Math.sin(lean) * 0.71], 0.045, "#fff7e0");
+  });
+  if (!hit) { line([-0.11, 0.72, z], [0, 0.72, z], 0.03, "#f59e0b"); line([0, 0.72, z], [0.11, 0.72, z], 0.03, "#f59e0b"); }
+}
+
+// ---------- people: simple stylised players (no faces), drawn in metres at their feet
+function person(x, z, o) {
+  const p = P(x, 0, z), s = p.s; if (p.z < .5) return;
+  const X = v => p.x + v * s, Y = v => p.y - v * s;
+  const limb = (a, b, w, col) => { g.beginPath(); g.moveTo(X(a[0]), Y(a[1])); g.lineTo(X(b[0]), Y(b[1])); g.lineWidth = w * s; g.strokeStyle = col; g.lineCap = "round"; g.stroke(); };
+  const crouch = o.crouch || 0, hipY = 0.95 - crouch * 0.4, shY = hipY + 0.55;
+  g.fillStyle = "rgba(0,0,0,.22)"; g.beginPath(); g.ellipse(p.x, p.y, 0.45 * s, 0.12 * s, 0, 0, 7); g.fill();   // shadow
+  // legs: knee lift for running, spread for stance
+  const legs = o.legs || [[-0.12, 0], [0.12, 0]];
+  legs.forEach(([fx, lift], i) => {
+    const hx = i ? 0.09 : -0.09, kx = (hx + fx) / 2 + (i ? 0.03 : -0.03), ky = hipY / 2 + lift * 0.6 + crouch * 0.05;
+    limb([hx, hipY], [kx, ky], 0.15, o.pants); limb([kx, ky], [fx, lift * 0.9], 0.13, o.pads || o.pants);
+    limb([fx - 0.06, lift * 0.9 + 0.02], [fx + 0.06, lift * 0.9 + 0.02], 0.09, "#e5e7eb");                    // shoe
+  });
+  // torso
+  g.fillStyle = o.shirt; g.beginPath(); g.roundRect(X(-0.21), Y(shY + 0.03), 0.42 * s, (shY - hipY + 0.1) * s, 0.08 * s); g.fill();
+  if (o.num) { g.fillStyle = "rgba(255,255,255,.85)"; g.font = `800 ${0.2 * s}px Inter`; g.textAlign = "center"; g.fillText(o.num, X(0), Y(hipY + 0.28)); }
+  // arms: angle 0 = straight down, positive = towards screen right/up
+  const arm = (side, ang, len = 0.68) => { const sx = side * 0.2, ex = sx + Math.sin(ang) * len, ey = shY - Math.cos(ang) * len; limb([sx, shY], [ex, ey], 0.11, o.shirt); return [ex, ey]; };
+  const hands = [arm(-1, o.armL ?? -0.25), arm(1, o.armR ?? 0.25)];
+  // head (helmet for batters/keepers)
+  g.fillStyle = o.helmet || "#c08a5b"; g.beginPath(); g.arc(X(0), Y(shY + 0.2), 0.13 * s, 0, 7); g.fill();
+  if (o.helmet) { g.fillStyle = "rgba(255,255,255,.35)"; g.fillRect(X(-0.1), Y(shY + 0.17), 0.2 * s, 0.03 * s); }
+  if (o.bat != null) {                                   // the bat pivots at the hands
+    const [hx, hy] = o.batHands || [0.05, shY - 0.5], a = o.bat, L = 0.85;
+    limb([0.18, shY], [hx, hy], 0.1, o.shirt); limb([-0.18, shY], [hx - 0.02, hy + 0.03], 0.1, o.shirt);
+    limb([hx, hy], [hx + Math.sin(a) * L, hy - Math.cos(a) * L], 0.11, "#e8c38a");
+  }
+  if (o.gloves) hands.forEach(([hx, hy]) => { g.fillStyle = o.gloves; g.beginPath(); g.arc(X(hx), Y(hy), 0.07 * s, 0, 7); g.fill(); });
+}
+
+// ---------- the delivery
+const RUN0 = -7, REL = 0.8, T_RUN = 1900, T_REL = 2200, T_PITCH = 2560, T_BAT = 2770;
+function ballAt(t) {
+  const o = S.outcome, R = [0.28, 2.25, REL], Pp = [S.line ?? -0.08, 0.04, S.length ?? 14.6], B = [-0.25, 0.55, FAR - 1.45];
+  if (t < T_REL) return null;
+  if (t < T_PITCH) { const u = (t - T_REL) / (T_PITCH - T_REL); return [lerp(R[0], Pp[0], u), lerp(R[1], Pp[1], u ** 1.15), lerp(R[2], Pp[2], u)]; }
+  if (o === "bowled") {                                  // beats the bat, hits middle stump
+    const u = (t - T_PITCH) / (T_BAT + 60 - T_PITCH); if (u <= 1) return [lerp(Pp[0], 0, u), 0.04 + 0.42 * Math.sin(u * Math.PI / 2), lerp(Pp[2], FAR, u)];
+    if (!stumpsHit) { stumpsHit = t; burstBails(); shake = 1; }
+    const v = (t - T_BAT - 60) / 500; return [0.02 * v, 0.46 - 0.4 * clamp(v), FAR + 0.6 * easeOut(clamp(v))];
+  }
+  if (t < T_BAT) { const u = (t - T_PITCH) / (T_BAT - T_PITCH); return [lerp(Pp[0], B[0], u), 0.04 + (B[1] - 0.04) * Math.sin(u * Math.PI / 2), lerp(Pp[2], B[2], u)]; }
+  const u = t - T_BAT;
+  if (o === "four") { const v = easeOut(clamp(u / 1300)); return [lerp(B[0], -38, v), Math.max(0.04, 0.55 - u / 300), lerp(B[2], -2, v)]; }
+  if (o === "six") { const v = clamp(u / 1900); return [lerp(B[0], 34, v), B[1] + 26 * Math.sin(v * Math.PI * 0.75), lerp(B[2], 2, v)]; }   // high over long-on
+  // dot: defended, dies in front of the batter
+  const v = easeOut(clamp(u / 900)); return [lerp(B[0], -0.35, v), Math.max(0.04, 0.55 * (1 - u / 160)), lerp(B[2], FAR - 4.2, v)];
+}
+function burstBails() { for (let i = 0; i < 2; i++) bails.push({x: i ? 0.05 : -0.05, y: 0.72, z: FAR, vx: (i ? 1 : -1) * (0.8 + Math.random()), vy: 3.2 + Math.random(), vz: 1.5, r: 0}); }
+
+function bowler(t) {
+  const u = clamp(t / T_RUN), z = lerp(RUN0, REL - 0.3, ease(u) * 0.6 + u * 0.4), ph = t / 95;
+  if (t < T_RUN) return person(0.35, z, {shirt: S.bowlCol, pants: "#e5e7eb", num: S.bowlNum || "", legs: [[-0.12, Math.max(0, Math.sin(ph)) * 0.35], [0.12, Math.max(0, -Math.sin(ph)) * 0.35]],
+    armL: Math.sin(ph) * 0.5, armR: -Math.sin(ph) * 0.5});
+  const d = clamp((t - T_RUN) / (T_REL - T_RUN + 260));          // delivery stride: bowling arm goes over the top
+  const a = lerp(Math.PI * 0.95, -Math.PI * 0.85, ease(d));
+  person(0.35, lerp(REL - 0.3, REL + 0.9, easeOut(d)), {shirt: S.bowlCol, pants: "#e5e7eb", num: S.bowlNum || "", legs: [[-0.2, 0], [0.2, d < .5 ? 0.25 : 0]], armR: a, armL: lerp(-2.6, -0.4, d)});
+}
+function batter(t) {
+  const o = S.outcome, u = t - (T_BAT - 380);
+  let bat = -0.25, hands, legs = [[-0.22, 0], [0.18, 0]];
+  if (u > 0) {                                         // back-lift, then the shot
+    const back = clamp(u / 260), sw = clamp((u - 260) / 260);
+    if (o === "dot") bat = lerp(-0.25, -1.6, back) + (sw ? lerp(-1.6, -0.05, ease(sw)) - -1.6 : 0) * (back >= 1 ? 1 : 0);
+    else if (o === "bowled") bat = back < 1 ? lerp(-0.25, -2.0, back) : lerp(-2.0, 1.4, ease(sw));
+    else bat = back < 1 ? lerp(-0.25, -2.3, back) : lerp(-2.3, o === "six" ? 2.6 : 2.0, ease(sw));
+    if (o === "four" || o === "six") legs = [[-0.32, 0], [0.18, sw > .2 ? 0.05 : 0]];
+  }
+  person(-0.42, FAR - 1.25, {shirt: S.batCol, pants: S.batCol, pads: "#f8fafc", helmet: "#1e3a8a", num: "", legs, bat, gloves: "#f8fafc", batHands: hands});
+}
+function others(t) {
+  person(-0.55, FAR + 3.2, {shirt: S.bowlCol, pants: S.bowlCol, pads: "#f8fafc", helmet: "#1e3a8a", gloves: "#f97316", crouch: t < T_BAT - 300 ? 1 : 0.35, armL: -0.5, armR: 0.5});   // keeper
+  person(-1.9, FAR + 4.2, {shirt: S.bowlCol, pants: "#e5e7eb", crouch: 0.5, armL: -0.6, armR: 0.6});                                               // first slip (off side = screen left)
+  person(1.15, -1.2, {shirt: "#f1f5f9", pants: "#1f2937", helmet: "#f1f5f9", armL: -0.3, armR: 0.3});                                             // umpire
+  person(-1.0, 1.8, {shirt: S.batCol, pants: S.batCol, pads: "#f8fafc", helmet: "#1e3a8a", bat: 0.4});                                           // non-striker
+}
+
+function frame(now) {
+  if (!S) return;
+  const t = now - T0;
+  g.save();
+  if (shake > 0) { g.translate((Math.random() - .5) * 18 * shake, (Math.random() - .5) * 18 * shake); shake *= 0.9; }
+  ground();
+  const b = ballAt(t);
+  // depth order: far things first
+  const items = [
+    {z: FAR + 5.5, f: () => others(t)},
+    {z: FAR + 0.01, f: () => stumps(FAR, stumpsHit ? (t - stumpsHit) / 260 : 0)},
+    {z: FAR - 1.25, f: () => batter(t)},
+    {z: 0, f: () => stumps(0, 0)},
+    {z: lerp(RUN0, REL, clamp(t / T_RUN)), f: () => bowler(t)},
+  ];
+  if (b) items.push({z: b[2], f: () => drawBall(b)});
+  items.sort((a, c) => c.z - a.z).forEach(i => i.f());
+  bails.forEach(k => { k.vy -= 9.8 / 60; k.x += k.vx / 60; k.y = Math.max(0, k.y + k.vy / 60); k.z += k.vz / 60; line([k.x - .05, k.y, k.z], [k.x + .05, k.y + .02, k.z], .03, "#f59e0b"); });
+  g.restore();
+  if (t > T_BAT + 150 && !S.worded) { S.worded = true; word(); }
+  if (t > (S.outcome === "six" ? 5600 : 5000)) window.__done = true;
+  requestAnimationFrame(frame);
+}
+function drawBall(b) {
+  const p = P(...b), sh = P(b[0], 0, b[2]); if (p.z < 1) return;
+  trail.push([p.x, p.y]); if (trail.length > 9) trail.shift();
+  g.strokeStyle = "rgba(255,255,255,.35)"; g.lineWidth = Math.max(2, 0.05 * p.s); g.beginPath(); trail.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.stroke();
+  g.fillStyle = "rgba(0,0,0,.3)"; g.beginPath(); g.ellipse(sh.x, sh.y, 0.06 * sh.s, 0.025 * sh.s, 0, 0, 7); g.fill();
+  g.fillStyle = "#b91c1c"; g.beginPath(); g.arc(p.x, p.y, Math.max(4, 0.06 * p.s), 0, 7); g.fill();
+  g.fillStyle = "rgba(255,255,255,.7)"; g.beginPath(); g.arc(p.x - 0.015 * p.s, p.y - 0.02 * p.s, Math.max(1.5, 0.018 * p.s), 0, 7); g.fill();
+}
+function word() {
+  const o = S.outcome, w = document.getElementById("word");
+  const [txt, col, line2] = o === "four" ? ["FOUR!", "#2563eb", "FOUR through cover"] : o === "six" ? ["SIX!", "#9333ea", "SIX over long-on"]
+    : o === "bowled" ? ["BOWLED!", "#dc2626", "OUT! Bowled, middle stump"] : ["", "", "Defended back down the pitch"];
+  document.getElementById("caps").textContent = line2;
+  if (!txt) return;
+  w.textContent = txt; w.style.setProperty("--c", col); w.classList.add("on");
+}
+window.runPitch = spec => {
+  S = Object.assign({bowlCol: "#1d4ed8", batCol: "#f97316", outcome: "dot"}, spec);
+  document.getElementById("capl").textContent = `${S.bowler || "Bowler"} to ${S.batter || "Batter"}`;
+  document.getElementById("caps").textContent = S.ball ? `· ${S.ball}` : "";
+  T0 = performance.now(); window.__done = false; requestAnimationFrame(frame);
+};
+if (/[?&]demo/.test(location.search)) window.runPitch({outcome: new URLSearchParams(location.search).get("demo") || "four", bowler: "AM Ghazanfar", batter: "Andre Fletcher", ball: "5.2"});
+})();
+</script>
+</body>
+</html>

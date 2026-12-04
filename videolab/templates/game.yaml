@@ -1,0 +1,71 @@
+# VideoLab settings. Every key is optional; missing keys use the defaults in videolab/config.py.
+
+channel:
+  name: "My Gaming Channel"
+  game: "GTA 6"
+  # Used by Claude when writing titles/descriptions.
+  style: "high-energy GTA 6 gameplay: chaos, chases, funny moments, secrets and tips"
+  hashtags: ["#GTA6", "#GTAVI", "#GTA", "#gaming"]
+  tags: ["gta 6", "gta vi", "gta 6 gameplay", "grand theft auto 6", "gta 6 funny moments"]
+
+ai:
+  enabled: true            # needs ANTHROPIC_API_KEY (or `ant auth login`); falls back to local-only otherwise
+  model: "claude-opus-5-5"
+  effort: "high"
+
+transcribe:
+  commentary: auto         # auto | yes | no   (auto = detect your voice from speech density)
+  model: small             # tiny | base | small | medium | large-v3  (bigger = slower, more accurate)
+  language: null           # e.g. "en"; null = auto-detect
+
+edit:
+  enabled: true
+  cut_silence: true        # remove dead air (quiet + nobody talking)
+  max_pause: 1.2           # seconds of silence kept before it gets cut
+  cut_static: true         # remove frozen stretches (pause menu, loading screens)
+  static_min: 5.0          # seconds of near-zero motion before it gets cut
+  apply_ai_cuts: true      # let Claude cut boring stretches
+  max_ai_cut_ratio: 0.20   # never let AI remove more than 20% of the video
+  loudness: -14            # target LUFS (YouTube normalises to -14)
+  upscale: 4k              # 4k | 1440p | null. Upscaled uploads get YouTube's better codec = sharper playback
+  denoise: true            # light denoise before upscaling (stops compression blocks being magnified)
+  sharpen: 0.4             # 0 = off, 1 = strong (contrast-adaptive sharpening)
+  enhance: false           # apply denoise + sharpen even when not upscaling
+  intro: null              # optional path to an intro clip
+  outro: null              # optional path to an outro / end screen clip
+
+shorts:
+  enabled: true
+  count: 5
+  min_seconds: 15
+  max_seconds: 59          # Shorts allow up to 3 min, Reels 90 s; under 60 s works everywhere
+  layout: blur             # blur (gameplay centred over blurred copy) | crop (full-screen centre crop) | facecam
+  zoom: 1.25               # blur layout: how much to zoom the gameplay strip
+  crop_x: 0.5              # crop layout: 0 = left edge, 0.5 = centre, 1 = right edge
+  facecam: null            # facecam layout: {x: 1500, y: 40, w: 380, h: 280} in source pixels
+  captions: true           # word-by-word captions (only when there is speech)
+  hook_text: true          # big title text at the top of the short
+  watermark: null          # e.g. "@mychannel"
+
+thumbnail:
+  count: 3
+  style: text              # brand = clean frame + corner logos (PS5 / GTA VI look) | text = big outlined text
+  corner_left: null   # brand style: flush in the top-left corner
+  corner_right: null   # brand style: top-right
+  edge_glow: "#C8102E"     # brand style: coloured light on the left/right edges; null to turn off
+  brand_text: false        # brand style: also put the hook text on the YouTube thumbnail
+  brand_text_on_covers: true  # brand style: hook text on Shorts/Reels covers
+  font: "/System/Library/Fonts/Supplemental/Impact.ttf"
+  colors: ["#FFE100", "#FFFFFF", "#FF3B3B"]
+  overlay_image: null      # optional PNG with transparency (e.g. your face cut-out), placed bottom-right
+  logo: null               # optional PNG logo, placed top-left
+  default_text: "INSANE GTA 6 MOMENT"   # used when AI is off
+
+render:
+  encoder: videotoolbox    # videotoolbox (fast, Apple hardware) | x264 (slower, smaller files)
+  hevc_for_4k: true        # 4K uses HEVC (half the file size) when the hardware encoder works, else H.264
+  bitrate_scale: 1.0       # videotoolbox: 1.0 ≈ YouTube-recommended bitrate; raise for sharper fast motion. x264 uses CRF 20.
+
+paths:
+  inbox: inbox
+  output: output

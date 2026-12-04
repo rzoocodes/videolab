@@ -1,0 +1,485 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Match Shorts</title>
+<style>html,body{margin:0;background:#050a18}canvas{display:block}</style></head>
+<body><canvas id="c" width="1080" height="1920"></canvas>
+<script>
+/* Match Shorts (cricket): four Short formats drawn from ball-by-ball data, in five colour looks.
+   Rendered by videolab/cricket_shorts.py. Every frame is a pure function of time,
+   so drawAt(ms) renders exactly the same picture each run (frame-exact capture). */
+const W = 1080, H = 1920, cv = document.getElementById("c"), g = cv.getContext("2d");
+const D = window.DATA, T = D.teams, ORDER = D.order;
+const HEAD = "Impact, 'Haettenschweiler', 'Arial Narrow Bold', sans-serif", BODY = "'Helvetica Neue', Helvetica, Arial, sans-serif";
+const RED = "#ef4444", GRN = "#22c55e", PUR = "#c084fc";
+// colour looks: every page colour comes from the theme (type stays bold)
+const THEMES = {
+  navy:     {bg: ["#0d1a3a", "#040814"], acc: "#fde047", hi: "#ffffff", ink: "#e2e8f0", dim: "#94a3b8", card: "rgba(15,23,42,.94)", card2: "rgba(30,41,59,.95)", line: "rgba(255,255,255,.15)", track: "rgba(255,255,255,.12)", grid: "rgba(255,255,255,.1)"},
+  neon:     {bg: ["#0a0f0a", "#000000"], acc: "#a3e635", hi: "#ffffff", ink: "#e5e7eb", dim: "#86a37a", card: "rgba(10,20,8,.94)", card2: "rgba(26,46,20,.95)", line: "rgba(163,230,53,.35)", track: "rgba(163,230,53,.15)", grid: "rgba(163,230,53,.12)", glow: true, bar: "#4d7c0f"},
+  paper:    {bg: ["#f4ecd8", "#e9dfc4"], acc: "#dc2626", hi: "#111111", ink: "#1c1917", dim: "#57534e", card: "#fffdf5", card2: "#fffdf5", line: "#111111", track: "rgba(28,25,23,.15)", grid: "rgba(28,25,23,.12)", paper: true, bar: "#44403c"},
+  team:     {bg: null, acc: "#ffffff", hi: "#ffffff", ink: "#f8fafc", dim: "rgba(255,255,255,.7)", card: "rgba(0,0,0,.42)", card2: "rgba(0,0,0,.35)", line: "rgba(255,255,255,.35)", track: "rgba(255,255,255,.2)", grid: "rgba(255,255,255,.14)"},
+  electric: {bg: ["#2e1065", "#0b0420"], acc: "#22d3ee", hi: "#ffffff", ink: "#ede9fe", dim: "#a78bfa", card: "rgba(30,10,70,.92)", card2: "rgba(59,20,120,.9)", line: "rgba(244,114,182,.6)", track: "rgba(34,211,238,.18)", grid: "rgba(167,139,250,.15)", acc2: "#f472b6", bar: "#7c3aed"},
+};
+let TH = THEMES.navy, YEL = TH.acc, INK = TH.ink, DIM = TH.dim, HI = TH.hi, TEAMBG = null;
+const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
+const ease = x => { x = clamp(x); return x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; };
+const out = x => 1 - Math.pow(1 - clamp(x), 3);
+const back = x => { x = clamp(x); const c = 1.7; return 1 + (c + 1) * Math.pow(x - 1, 3) + c * Math.pow(x - 1, 2); };
+const seg = (t, a, b) => clamp((t - a) / (b - a));
+const last = s => (s || "").split(" ").slice(-1)[0];
+const lastU = s => last(s).toUpperCase();
+const score = s => +String(s).split("/")[0], wk = s => +String(s).split("/")[1];
+const legal = ov => { const [o, b] = String(ov).split(".").map(Number); return o * 6 + (b || 0); };
+const balls = D.balls, inn1 = balls.filter(b => b.inn === ORDER[0]), inn2 = balls.filter(b => b.inn === ORDER[1]);
+const bat1 = inn1[0]?.bat, bat2 = inn2[0]?.bat || Object.keys(T).find(k => k !== bat1), target = inn1.length ? score(inn1[inn1.length - 1].after[0]) + 1 : 0;
+const CHASE = !/test/i.test(D.format) && ORDER.length === 2 && inn2.length > 0;
+const MAXB = D.maxb || (/T10/i.test(D.format) ? 60 : /ODI|LIST/i.test(D.format) ? 300 : /HUN|100/i.test(D.format) ? 100 : 120);
+const shortWin = (D.status || "").replace(/^(.*?) won/, (m, t) => (Object.values(T).find(x => x.name === t)?.short || t) + " won");
+
+// ---------- shared drawing
+function txt(s, x, y, size, col = INK, font = HEAD, align = "center", alpha = 1) {
+  g.save(); g.globalAlpha *= alpha; g.fillStyle = col; g.font = `${size}px ${font}`; g.textAlign = align; g.textBaseline = "alphabetic";
+  if (TH.glow && size >= 60 && font === HEAD) { g.shadowColor = col === HI ? "rgba(163,230,53,.55)" : col; g.shadowBlur = 28; }
+  g.fillText(s, x, y); g.restore();
+}
+function fitTxt(s, x, y, size, maxW, col, font = HEAD, align = "center", alpha = 1) {
+  g.font = `${size}px ${font}`; const w = g.measureText(s).width; txt(s, x, y, w > maxW ? size * maxW / w : size, col, font, align, alpha);
+}
+function rr(x, y, w, h, r, fill, stroke, lw = 2) {
+  g.beginPath(); g.roundRect(x, y, w, h, r); if (fill) { g.fillStyle = fill; g.fill(); } if (stroke) { g.lineWidth = lw; g.strokeStyle = stroke; g.stroke(); }
+}
+function bg(team) {
+  const c = TH.bg || (() => { const tm = T[team || TEAMBG] || Object.values(T)[0]; return [tm.c1, "#05060a"]; })();
+  const gr = g.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, c[0]); gr.addColorStop(1, c[1]);
+  g.fillStyle = gr; g.fillRect(0, 0, W, H);
+  if (TH.paper) { g.fillStyle = "rgba(0,0,0,.035)"; for (let y = 0; y < H; y += 6) g.fillRect(0, y, W, 2); }   // print texture
+  if (TH.bg === null || !TH.bg) { g.fillStyle = "rgba(255,255,255,.06)"; g.beginPath(); g.moveTo(0, H * .62); g.lineTo(W, H * .38); g.lineTo(W, H * .5); g.lineTo(0, H * .74); g.fill(); }
+  if (TH.acc2) { const r = g.createRadialGradient(W * .85, H * .1, 0, W * .85, H * .1, 700); r.addColorStop(0, "rgba(244,114,182,.35)"); r.addColorStop(1, "rgba(244,114,182,0)"); g.fillStyle = r; g.fillRect(0, 0, W, H); }
+}
+function chrome(label, t, total) {
+  g.fillStyle = RED; g.beginPath(); g.arc(58, 70, 9, 0, 7); g.fill();
+  g.font = `bold 30px ${BODY}`; g.fillStyle = INK; g.textAlign = "left"; g.fillText(D.channel || "RZOO LIVE", 78, 81);
+  g.font = `26px ${BODY}`; g.fillStyle = DIM; g.textAlign = "right"; { let hd = `${D.desc} · ${D.series}`; while (hd.length > 10 && g.measureText(hd).width > W - 420) hd = hd.replace(/\s*\S+…?$/, "…"); g.fillText(hd, W - 50, 81); }
+  g.font = `bold 30px ${BODY}`; g.fillStyle = YEL; g.textAlign = "left"; g.fillText(label, 50, H - 70);
+  g.font = `26px ${BODY}`; g.fillStyle = DIM; g.textAlign = "right"; g.fillText(D.handle || "", W - 50, H - 70);
+  g.fillStyle = TH.track; g.fillRect(0, H - 14, W, 14); g.fillStyle = YEL; g.fillRect(0, H - 14, W * clamp(t / total), 14);
+}
+function teamChip(code, x, y, s = 1, align = "left") {
+  const tm = T[code]; g.save(); g.translate(x, y); g.scale(s, s);
+  g.font = `52px ${HEAD}`; const w = g.measureText(tm.short).width + 44, x0 = align === "left" ? 0 : -w;
+  rr(x0, -52, w, 70, 14, tm.c1, tm.c2, 3); txt(tm.short, x0 + w / 2, 4, 52, "#fff"); g.restore();
+}
+// crowd dots on the stadium ring, fixed per page load
+const crowd = []; { let s = 7; const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
+  for (let i = 0; i < 1400; i++) crowd.push([r() * Math.PI * 2, r(), ["#e2e8f0", "#93c5fd", "#fca5a5", "#fde68a", "#64748b"][Math.floor(r() * 5)]]); }
+function field(cx, cy, R) {
+  // stadium ring
+  g.beginPath(); g.arc(cx, cy, R * 1.16, 0, 7); g.fillStyle = "#1f2937"; g.fill();
+  for (const [a, d, c] of crowd) { const rr2 = R * (1.045 + d * .1); g.fillStyle = c; g.globalAlpha = .55; g.fillRect(cx + Math.cos(a) * rr2, cy + Math.sin(a) * rr2, 3, 3); }
+  g.globalAlpha = 1;
+  // grass with mowing stripes
+  g.save(); g.beginPath(); g.arc(cx, cy, R * 1.02, 0, 7); g.clip();
+  for (let i = -12; i < 12; i++) { g.fillStyle = i % 2 ? "#15803d" : "#16a34a"; g.fillRect(cx + i * R / 6, cy - R * 1.1, R / 6, R * 2.2); }
+  g.restore();
+  g.beginPath(); g.arc(cx, cy, R, 0, 7); g.lineWidth = 6; g.strokeStyle = "#f8fafc"; g.stroke();
+  g.setLineDash([14, 12]); g.beginPath(); g.arc(cx, cy, R * .5, 0, 7); g.lineWidth = 3; g.strokeStyle = "rgba(255,255,255,.55)"; g.stroke(); g.setLineDash([]);
+  rr(cx - R * .045, cy - R * .2, R * .09, R * .4, 6, "#d6b98c");
+  return { bx: cx, by: cy - R * .16, R, cx, cy };
+}
+// shot end point (0 = square leg on screen right, pi/2 = straight down, pi = point, -pi/2 = keeper)
+function endPoint(F, b) {
+  const a = b.dir.angle != null ? b.dir.angle : { keeper: -Math.PI / 2, slip1: -Math.PI / 2 - .35, slip2: -Math.PI / 2 - .45, gully: -Math.PI / 2 - .8 }[b.dir.pos] ?? Math.PI / 2;
+  const r = b.runs === 6 ? 1.1 : b.runs === 4 ? .98 : b.dir.deep ? .78 : .3 + .14 * (b.runs || 1);
+  return [F.bx + Math.cos(a) * F.R * r, F.by + Math.sin(a) * F.R * r, a];
+}
+function shotLine(F, b, p, col, lw) {
+  const [ex, ey] = endPoint(F, b); const p2 = out(p);
+  const mx = (F.bx + ex) / 2, my = (F.by + ey) / 2, lift = b.runs === 6 ? -60 : 0;
+  g.beginPath(); g.moveTo(F.bx, F.by);
+  const qx = F.bx + (mx - F.bx) * 2 * p2, qy = F.by + (my + lift - F.by) * 2 * p2;
+  // draw the quadratic curve only up to p2
+  const steps = 24; for (let i = 1; i <= steps; i++) { const u = p2 * i / steps;
+    const x = (1 - u) * (1 - u) * F.bx + 2 * (1 - u) * u * mx + u * u * ex, y = (1 - u) * (1 - u) * F.by + 2 * (1 - u) * u * (my + lift) + u * u * ey; g.lineTo(x, y); }
+  g.lineWidth = lw; g.strokeStyle = col; g.lineCap = "round"; g.stroke();
+  if (p2 > .98 && (b.runs === 4 || b.runs === 6)) { g.beginPath(); g.arc(ex, ey, lw * 1.6, 0, 7); g.fillStyle = col; g.fill(); }
+}
+const ZONES = [[-Math.PI, -2.2, "third man"], [-2.2, -1.75, "slips"], [-1.75, -1.35, "behind the keeper"], [-1.35, -.4, "fine leg"],
+  [-.4, .25, "square leg"], [.25, .95, "mid-wicket"], [.95, 1.45, "long-on"], [1.45, 1.7, "straight"], [1.7, 2.2, "long-off"],
+  [2.2, 2.75, "cover"], [2.75, Math.PI + .01, "point"]];
+// "out Tajinder Singh c de Silva b Narine 50(38)" -> "c de Silva b Narine"
+const how = b => { const d = (b.details || "").replace(/&dagger;|†/g, "").replace(/&amp;/g, "&").replace(/^out\s+/i, "");
+  const m = d.match(/(?:^|\s)(c & b .*|c(?:aught)? .*?\bb .*|st .*?\bb .*|lbw b .*|b .*|run out.*|hit wicket.*)$/);
+  let x = (m ? m[1] : d).split(",")[0].replace(/\s+\d+\s*\(.*$/, "").replace(/\s+\d+$/, "").trim();
+  return x.slice(0, 40); };
+const zoneOf = a => { let x = a; while (x > Math.PI) x -= 2 * Math.PI; while (x < -Math.PI) x += 2 * Math.PI; return (ZONES.find(([lo, hi]) => x >= lo && x < hi) || [0, 0, "the field"])[2]; };
+
+// ---------- 1. WAGON WHEEL: every run of the top knock
+const knock = (() => { const tot = {}; for (const b of balls) tot[b.inn + "|" + b.batsman] = b.bat_score[0];
+  const [k] = Object.entries(tot).sort((a, b) => b[1] - a[1])[0]; const [inn, who] = k.split("|");
+  const mine = balls.filter(b => b.inn == inn && b.batsman === who);
+  return { who, inn: +inn, team: mine[0].bat, all: mine, runs: mine[mine.length - 1].bat_score[0], faced: mine[mine.length - 1].bat_score[1],
+    scoring: mine.filter(b => b.runs > 0 && !(b.extras && Object.keys(b.extras).length && !b.runs)), out: mine.find(b => b.is_wicket) }; })();
+function wagon(t) {
+  TEAMBG = knock.team;
+  const sc = knock.scoring, n = sc.length, t0 = 2200, per = Math.min(420, 11500 / n), tEnd = t0 + n * per + 600;
+  bg();
+  const intro = out(seg(t, 0, 700));
+  txt("EVERY RUN OF", W / 2, 230, 64, YEL, HEAD, "center", intro);
+  fitTxt(`${knock.who.toUpperCase()}`, W / 2, 330, 104, W - 120, HI, HEAD, "center", intro);
+  teamChip(knock.team, W / 2 - 50, 420, .8);
+  const F = field(W / 2, 930, 400);
+  let runs = 0, ballsF = 0, f4 = 0, s6 = 0; const zone = {};
+  sc.forEach((b, i) => {
+    const s0 = t0 + i * per, p = seg(t, s0, s0 + per * 1.3);
+    if (t < s0) return;
+    const col = b.runs === 6 ? PUR : b.runs === 4 ? GRN : "rgba(255,255,255,.75)";
+    if (b.dir) shotLine(F, b, p, col, b.runs >= 4 ? 7 : 4);
+    runs = b.bat_score[0]; ballsF = b.bat_score[1]; if (b.runs === 4) f4++; if (b.runs === 6) s6++;
+    if (b.dir) { const z = zoneOf(endPoint(F, b)[2]); zone[z] = (zone[z] || 0) + b.runs; }
+    if ((b.runs === 4 || b.runs === 6) && t - s0 < 700) {
+      const k = out(seg(t, s0, s0 + 250)), fade = 1 - seg(t, s0 + 450, s0 + 700);
+      txt(b.runs === 6 ? "SIX!" : "FOUR!", W / 2, 1490, 90 * (0.6 + .4 * k), b.runs === 6 ? PUR : GRN, HEAD, "center", fade);
+    }
+  });
+  // big counter
+  const done = t > tEnd;
+  if (!done || t < tEnd + 400) {
+    txt(String(runs), W / 2 - 20, 1660, 190, HI, HEAD, "right"); txt(`(${ballsF})`, W / 2 + 10, 1660, 90, DIM, HEAD, "left");
+    txt(`4s ${f4}   ·   6s ${s6}`, W / 2, 1740, 44, INK, BODY);
+  }
+  // summary card
+  if (done) {
+    const p = back(seg(t, tEnd, tEnd + 500)); const best = Object.entries(zone).sort((a, b) => b[1] - a[1])[0] || ["the field", 0];
+    g.save(); g.translate(W / 2, 1570); g.scale(p, p);
+    rr(-470, -170, 940, 330, 28, TH.card, YEL, 4);
+    txt(`${knock.runs} (${knock.faced})`, 0, -60, 110, HI);
+    txt(`${f4} four${f4 === 1 ? "" : "s"} · ${s6} six${s6 === 1 ? "" : "es"} · strike rate ${Math.round(knock.runs / knock.faced * 100)}`, 0, 10, 40, INK, BODY);
+    txt(`Most runs to ${best[0]}: ${best[1]}`, 0, 70, 44, YEL, BODY);
+    txt(knock.out ? `Out: ${how(knock.out)}` : "Not out", 0, 128, 34, DIM, BODY);
+    g.restore();
+    txt("Which shot was the best? 👇", W / 2, 1805, 46, HI, BODY, "center", seg(t, tEnd + 900, tEnd + 1300));
+  }
+  txt(`${sc.filter(b => b.dir).length} of ${n} scoring shots placed from the commentary`, W / 2, 1800, 24, "rgba(148,163,184,.8)", BODY, "center", done ? 0 : 1);
+  chrome("EVERY RUN", t, wagon.dur);
+}
+wagon.dur = 2200 + knock.scoring.length * Math.min(420, 11500 / knock.scoring.length) + 600 + 4200;
+
+// ---------- 2. QUIZ: out, four or six?
+const quizBalls = (() => {
+  const pool = inn2.slice(-60);
+  const pick = k => [...pool].reverse().find(b => k(b) && (b.dir || b.is_wicket));
+  const qs = [pick(b => b.is_wicket), pick(b => b.runs === 6), pick(b => b.runs === 4)].filter(Boolean);
+  return qs.sort((a, b) => a.ball_number - b.ball_number);
+})();
+const QDUR = 9000;
+function need(b) { const r = target - score(b.before[0]), bl = MAXB - legal(b.before[1]); return `${T[b.bat].short} need ${r} off ${bl}`; }
+function quiz(t) {
+  TEAMBG = bat2;
+  bg();
+  const i = Math.min(quizBalls.length, Math.floor(t / QDUR)), lt = t - i * QDUR;
+  if (i >= quizBalls.length) { // end card
+    const p = back(seg(lt, 0, 500));
+    txt("HOW MANY", W / 2, 760, 130 * p, HI); txt("DID YOU GET?", W / 2, 900, 130 * p, YEL);
+    txt("Comment your score: 0, 1, 2 or 3 👇", W / 2, 1040, 46, INK, BODY, "center", seg(lt, 400, 800));
+    txt(shortWin, W / 2, 1200, 50, DIM, BODY, "center", seg(lt, 600, 1000));
+    chrome("OUT, FOUR OR SIX?", t, quiz.dur); return;
+  }
+  const b = quizBalls[i], ans = b.is_wicket ? "OUT" : b.runs === 6 ? "SIX" : "FOUR";
+  txt(`QUESTION ${i + 1} OF ${quizBalls.length}`, W / 2, 200, 44, YEL, BODY + "", "center");
+  txt("OUT, FOUR OR SIX?", W / 2, 300, 96, HI);
+  // situation card
+  rr(70, 350, W - 140, 170, 22, TH.card, TH.line);
+  txt(`OVER ${b.ball_number.toFixed(1)}  ·  ${b.before[0]} (${b.before[1]})`, W / 2, 415, 40, DIM, BODY);
+  fitTxt(`${lastU(b.bowler)} TO ${lastU(b.batsman)}`, W / 2, 490, 64, W - 200, HI);
+  const F = field(W / 2, 1020, 380);
+  // bowler runs in (0-1.4 s), ball to the bat
+  const run = seg(lt, 300, 1500), bx = F.bx, byB = F.by + F.R * .32;
+  g.fillStyle = T[b.bowl].c2; g.beginPath(); g.arc(bx + 6, byB + 120 * (1 - run), 16, 0, 7); g.fill();
+  g.fillStyle = T[b.bat].c2; g.beginPath(); g.arc(bx - 4, F.by - 6, 18, 0, 7); g.fill();
+  const fly = seg(lt, 1500, 1900); if (fly > 0 && fly < 1) { g.fillStyle = "#fff"; g.beginPath(); g.arc(bx, byB - (byB - F.by) * fly, 9, 0, 7); g.fill(); }
+  txt(need(b), W / 2, 1490, 52, YEL, BODY);
+  // the question: three buttons and a 3-2-1 ring (1.9 s → 5.4 s)
+  const opts = ["OUT", "FOUR", "SIX"], qa = seg(lt, 1900, 2200), reveal = lt > 5400;
+  opts.forEach((o, k) => {
+    const x = 120 + k * 290, y = 1560, right = o === ans;
+    const fill = reveal ? (right ? (o === "OUT" ? RED : o === "SIX" ? PUR : GRN) : TH.card2) : TH.card2;
+    g.save(); g.globalAlpha = qa * (reveal && !right ? .45 : 1);
+    const pop = reveal && right ? 1 + .08 * Math.sin(seg(lt, 5400, 5800) * Math.PI) : 1;
+    g.translate(x + 125, y + 60); g.scale(pop, pop); rr(-125, -60, 250, 120, 22, fill, right && reveal ? "#fff" : "rgba(255,255,255,.25)", 3);
+    txt(o, 0, 22, 64, reveal && right ? "#fff" : HI); g.restore();
+  });
+  if (lt > 2200 && !reveal) {
+    const left = 5400 - lt, n = Math.ceil(left / 1066), frac = (left % 1066) / 1066;
+    g.beginPath(); g.arc(W / 2, 1020, 120, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * frac); g.lineWidth = 16; g.strokeStyle = YEL; g.stroke();
+    g.beginPath(); g.arc(W / 2, 1020, 104, 0, 7); g.fillStyle = TH.card; g.fill();
+    txt(String(Math.min(3, n)), W / 2, 1065, 130, HI);
+    txt("Comment your answer!", W / 2, 1210, 40, HI, BODY);
+  }
+  if (reveal) {
+    const p = seg(lt, 5400, 6600);
+    if (b.is_wicket) {
+      const k = back(seg(lt, 5400, 5900)); g.save(); g.translate(F.bx, F.by); g.scale(k, k); g.strokeStyle = RED; g.lineWidth = 16; g.lineCap = "round";
+      g.beginPath(); g.moveTo(-40, -40); g.lineTo(40, 40); g.moveTo(40, -40); g.lineTo(-40, 40); g.stroke(); g.restore();
+      if (b.dir) shotLine(F, b, p, RED, 6);
+    } else if (b.dir) shotLine(F, b, p, b.runs === 6 ? PUR : GRN, 9);
+    const k = out(seg(lt, 5600, 6000));
+    rr(90, 1720, W - 180, 110, 20, TH.card, TH.line);
+    fitTxt(b.is_wicket ? `OUT! ${b.batsman} ${how(b)}`.slice(0, 60) : `${b.batsman} ${b.bat_score[0]} (${b.bat_score[1]}) · ${b.after[0]}`, W / 2, 1790, 40, W - 220, HI, BODY, "center", k);
+  }
+  chrome("OUT, FOUR OR SIX?", t, quiz.dur);
+}
+quiz.dur = quizBalls.length * QDUR + 4000;
+
+// ---------- 3. WORM: the chase in 20 seconds
+function series(list) { const pts = [[0, 0]], wk = []; for (const b of list) { const x = legal(b.after[1]), y = score(b.after[0]); pts.push([x, y]); if (b.is_wicket) wk.push([x, y]); } return { pts, wk }; }
+const S1 = series(inn1), S2 = series(inn2);
+function worm(t) {
+  TEAMBG = bat2;
+  bg();
+  txt("THE CHASE", W / 2, 230, 120, HI); txt("IN 20 SECONDS", W / 2, 330, 80, YEL);
+  const X0 = 120, X1 = W - 70, Y0 = 1450, Y1 = 520, ymax = Math.ceil((Math.max(target, S2.pts[S2.pts.length - 1][1]) + 10) / 20) * 20;
+  const px = x => X0 + (X1 - X0) * x / MAXB, py = y => Y0 - (Y0 - Y1) * y / ymax;
+  g.strokeStyle = TH.grid; g.lineWidth = 2;
+  for (let y = 0; y <= ymax; y += 20) { g.beginPath(); g.moveTo(X0, py(y)); g.lineTo(X1, py(y)); g.stroke(); txt(String(y), X0 - 16, py(y) + 10, 26, DIM, BODY, "right"); }
+  for (let o = 0; o <= MAXB / 6; o += 5) txt(String(o), px(o * 6), Y0 + 44, 26, DIM, BODY);
+  txt("overs", (X0 + X1) / 2, Y0 + 86, 26, DIM, BODY);
+  // target line
+  g.setLineDash([12, 10]); g.beginPath(); g.moveTo(X0, py(target)); g.lineTo(X1, py(target)); g.strokeStyle = "rgba(253,224,71,.6)"; g.lineWidth = 3; g.stroke(); g.setLineDash([]);
+  txt(`TARGET ${target}`, X1, py(target) - 14, 34, YEL, HEAD, "right");
+  const draw = (S, p, col, lw) => {
+    const n = Math.max(1, Math.floor(S.pts.length * p)); g.beginPath(); S.pts.slice(0, n).forEach(([x, y], k) => k ? g.lineTo(px(x), py(y)) : g.moveTo(px(x), py(y)));
+    g.strokeStyle = col; g.lineWidth = lw; g.lineJoin = "round"; g.stroke(); const lim = S.pts[n - 1][0];
+    S.wk.filter(([x]) => x <= lim).forEach(([x, y]) => { g.beginPath(); g.arc(px(x), py(y), 11, 0, 7); g.fillStyle = RED; g.fill(); g.lineWidth = 3; g.strokeStyle = "#fff"; g.stroke(); });
+    return S.pts[n - 1];
+  };
+  const p1 = ease(seg(t, 600, 3600)), p2 = seg(t, 4200, 18000);
+  draw(S1, p1, T[bat1].c2 + "99", 6);
+  teamChip(bat1, X0 + 10, 480, .62); txt(`${inn1[inn1.length - 1].after[0]}`, X0 + 150, 474, 44, T[bat1].c2, HEAD, "left", p1);
+  if (t > 4200) {
+    const [cx, cy] = draw(S2, p2, T[bat2].c2, 10);
+    g.beginPath(); g.arc(px(cx), py(cy), 16, 0, 7); g.fillStyle = "#fff"; g.fill();
+    const b = inn2[Math.max(0, Math.min(inn2.length - 1, Math.floor(inn2.length * p2) - 1))];
+    teamChip(bat2, W / 2 + 60, 480, .62); txt(`${b.after[0]} (${b.after[1]})`, W / 2 + 200, 474, 44, HI, HEAD, "left");
+    if (p2 < 1) txt(need({ ...b, before: b.after }), W / 2, 1640, 58, YEL, BODY);
+    if (b.is_wicket && p2 < 1) txt(`OUT: ${b.batsman}`, W / 2, 1720, 44, RED, BODY);
+  }
+  if (t > 18200) { const p = back(seg(t, 18200, 18700));
+    g.save(); g.translate(W / 2, 1680); g.scale(p, p); rr(-440, -90, 880, 150, 26, T[bat2].c1, YEL, 4); fitTxt(shortWin.toUpperCase(), 0, 20, 76, 820, "#fff"); g.restore();
+    txt("Where did the chase turn? 👇", W / 2, 1830 - 40, 44, HI, BODY, "center", seg(t, 19000, 19400)); }
+  chrome("THE CHASE", t, worm.dur);
+}
+worm.dur = 22500;
+
+// ---------- 4. THE OVER THAT WON IT? (runs per over of the chase)
+const overs2 = (() => { const o = []; for (const b of inn2) { const k = Math.floor(b.ball_number); (o[k] ||= { n: k + 1, runs: 0, wk: 0, balls: [], bowler: b.bowler });
+  o[k].runs += (b.runs || 0) + Object.values(b.extras || {}).reduce((a, c) => a + c, 0); if (b.is_wicket) o[k].wk++; o[k].balls.push(b); } return o.filter(Boolean); })();
+const big = [...overs2].sort((a, b) => b.runs - a.runs)[0] || { n: 0, runs: 0, bowler: "", balls: [], wk: 0 };
+function chip(b) { if (b.is_wicket) return ["W", RED]; const ex = b.extras || {}; if (ex.wide) return [`${(ex.wide || 1)}wd`, "#64748b"]; if (ex.noball) return ["nb", "#64748b"];
+  return [String(b.runs || 0), b.runs === 6 ? PUR : b.runs === 4 ? GRN : b.runs ? "#334155" : "#1e293b"]; }
+function over(t) {
+  TEAMBG = bat2;
+  bg();
+  txt("THE OVER THAT", W / 2, 230, 100, HI); txt("WON IT?", W / 2, 340, 120, YEL);
+  const X0 = 90, X1 = W - 60, Y0 = 1080, Y1 = 520, n = MAXB / 6, bw = (X1 - X0) / n, ymax = Math.max(24, big.runs + 4);
+  const grow = seg(t, 600, 3400), focus = seg(t, 4000, 4800);
+  txt(`${T[bat2].short} runs per over, chasing ${target}`, W / 2, 440, 36, DIM, BODY);
+  overs2.forEach(o => {
+    const gp = out(seg(grow, (o.n - 1) / n * .7, (o.n - 1) / n * .7 + .3)), h = (Y0 - Y1) * o.runs / ymax * gp, x = X0 + (o.n - 1) * bw;
+    const isBig = o === big; g.globalAlpha = isBig ? 1 : 1 - .6 * focus;
+    rr(x + 4, Y0 - h, bw - 8, h, 6, isBig && focus > 0 ? YEL : TH.bar || T[bat2].c2);
+    if (gp > .95) for (let k = 0; k < o.wk; k++) { g.beginPath(); g.arc(x + bw / 2, Y0 - h - 18 - k * 24, 9, 0, 7); g.fillStyle = RED; g.fill(); }
+    g.globalAlpha = 1;
+    if (o.n % 5 === 0) txt(String(o.n), x + bw / 2, Y0 + 40, 26, DIM, BODY);
+  });
+  if (focus > 0) {
+    const x = X0 + (big.n - 1) * bw + bw / 2, h = (Y0 - Y1) * big.runs / ymax;
+    txt(`${big.runs}`, x, Y0 - h - 30 - big.wk * 24, 56 * focus, YEL);
+  }
+  // the six balls of that over
+  const cIn = t - 5200;
+  if (cIn > 0) {
+    txt(`OVER ${big.n}  ·  ${big.bowler.toUpperCase()}`, W / 2, 1220, 56, HI, HEAD, "center", seg(cIn, 0, 400));
+    const bs = big.balls, cw = Math.min(140, (W - 120) / bs.length - 14), x0 = W / 2 - (bs.length * (cw + 14) - 14) / 2;
+    bs.forEach((b, k) => { const p = back(seg(cIn, 400 + k * 450, 800 + k * 450)); if (p <= 0) return; const [s, c] = chip(b);
+      g.save(); g.translate(x0 + k * (cw + 14) + cw / 2, 1340); g.scale(p, p); rr(-cw / 2, -cw / 2, cw, cw, 20, c, "rgba(255,255,255,.3)", 3);
+      txt(s, 0, 26, 72, "#fff"); g.restore(); });
+    const after = big.balls[big.balls.length - 1].after, before = big.balls[0].before;
+    const tail = seg(cIn, 900 + bs.length * 450, 1300 + bs.length * 450);
+    txt(`${before[0]} → ${after[0]}`, W / 2, 1500, 60, HI, HEAD, "center", tail);
+    const b = big.balls[0]; txt(`Before it: ${need(b)}`, W / 2, 1570, 40, DIM, BODY, "center", tail);
+    txt(shortWin, W / 2, 1640, 46, YEL, BODY, "center", tail);
+    txt("Was this the turning point? 👇", W / 2, 1760, 46, HI, BODY, "center", seg(cIn, 2000 + bs.length * 450, 2400 + bs.length * 450));
+  }
+  chrome("TURNING POINT", t, over.dur);
+}
+over.dur = 5200 + 2400 + 7 * 450 + 3500;
+
+// ---------- shared: innings of each batter and spell of each bowler
+const KNOCKS = (() => { const m = {};
+  for (const b of balls) { const k = b.inn + "|" + b.batsman; (m[k] ||= { who: b.batsman, inn: b.inn, team: b.bat, all: [] }).all.push(b); }
+  return Object.values(m).map(k => { const l = k.all[k.all.length - 1];
+    return { ...k, runs: l.bat_score[0], faced: l.bat_score[1], f4: k.all.filter(b => b.runs === 4).length, s6: k.all.filter(b => b.runs === 6).length,
+      scoring: k.all.filter(b => b.runs > 0), out: k.all.find(b => b.is_wicket && (b.details || "").includes(k.who.split(" ").slice(-1)[0])) || null }; })
+    .filter(k => k.runs >= (MAXB && MAXB < 100 ? 15 : 25)).sort((a, b) => b.runs - a.runs || a.faced - b.faced).slice(0, 3); })();
+const SPELLS = (() => { const m = {};
+  for (const b of balls) { const k = b.inn + "|" + b.bowler; const s = (m[k] ||= { who: b.bowler, inn: b.inn, team: b.bowl, legal: 0, runs: 0, wk: 0, overs: {}, wkts: [] });
+    const ex = b.extras || {}; if (!ex.wide && !ex.noball) s.legal++; s.runs += (b.runs || 0) + (ex.wide || 0) + (ex.noball || 0);
+    if (b.is_wicket && !/run out/i.test(b.details || "")) { s.wk++; s.wkts.push(b); }
+    (s.overs[Math.floor(b.ball_number)] ||= []).push(b); }
+  return Object.values(m).filter(s => s.legal >= 12)
+    .sort((a, b) => b.wk - a.wk || a.runs / a.legal - b.runs / b.legal).slice(0, 3); })();
+const ovs = n => `${Math.floor(n / 6)}${n % 6 ? "." + n % 6 : ""}`;
+const plural = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
+
+// ---------- 5. TOP KNOCKS: the best 2-3 innings, each shot by shot
+const KN_SH = 190, KN_INTRO = 1300, KN_SUM = 2600;
+const knDur = k => KN_INTRO + Math.min(6500, k.scoring.length * KN_SH) + 500 + KN_SUM;
+function knocks(t) {
+  let t0 = 1500, i = 0; for (; i < KNOCKS.length && t >= t0 + knDur(KNOCKS[i]); i++) t0 += knDur(KNOCKS[i]);
+  if (t < 1500) { bg(KNOCKS[0]?.team); const p = back(seg(t, 0, 500));
+    txt("TOP", W / 2, 820, 170 * p, HI); txt("KNOCKS", W / 2, 990, 190 * p, YEL);
+    txt(`${D.teams[Object.keys(T)[0]].short} vs ${D.teams[Object.keys(T)[1]].short} · ${D.desc}`, W / 2, 1090, 44, INK, BODY, "center", seg(t, 300, 700));
+    chrome("TOP KNOCKS", t, knocks.dur); return; }
+  if (i >= KNOCKS.length) { bg(KNOCKS[0]?.team); const lt = t - t0, p = back(seg(lt, 0, 500));
+    txt("WHO PLAYED", W / 2, 640, 120 * p, HI); txt("THE BEST KNOCK?", W / 2, 770, 110 * p, YEL);
+    KNOCKS.forEach((k, j) => { const a = seg(lt, 300 + j * 200, 600 + j * 200); rr(110, 860 + j * 160, W - 220, 130, 22, TH.card, TH.line);
+      fitTxt(`${j + 1}. ${k.who.toUpperCase()}`, 150, 940 + j * 160, 56, 560, HI, HEAD, "left", a); txt(`${k.runs} (${k.faced})`, W - 150, 945 + j * 160, 64, YEL, HEAD, "right", a); });
+    txt("Comment 1, 2 or 3 👇", W / 2, 1420, 50, HI, BODY, "center", seg(lt, 900, 1300)); chrome("TOP KNOCKS", t, knocks.dur); return; }
+  const k = KNOCKS[i], lt = t - t0, n = k.scoring.length, per = Math.min(KN_SH, 6500 / Math.max(1, n)), sEnd = KN_INTRO + n * per + 500;
+  bg(k.team);
+  const intro = out(seg(lt, 0, 500));
+  txt(`#${i + 1} KNOCK`, 70, 210, 70, YEL, HEAD, "left", intro);
+  fitTxt(k.who.toUpperCase(), 70, 320, 110, W - 140, HI, HEAD, "left", intro);
+  teamChip(k.team, W - 70, 215, .75, "right");
+  const hasDir = k.scoring.filter(b => b.dir).length >= k.scoring.length * .5;
+  const F = hasDir ? field(W / 2, 880, 380) : null;
+  let runs = 0, bf = 0;
+  k.scoring.forEach((b, j) => { const s0 = KN_INTRO + j * per; if (lt < s0) return;
+    if (F && b.dir) shotLine(F, b, seg(lt, s0, s0 + per * 2), b.runs === 6 ? PUR : b.runs === 4 ? GRN : "rgba(255,255,255,.7)", b.runs >= 4 ? 7 : 4);
+    runs = b.bat_score[0]; bf = b.bat_score[1]; });
+  if (!F) {                                   // no shot directions in the data: every ball faced, as chips
+    const all = k.all.filter(b => !(b.extras || {}).wide), long = all.length > 36;
+    const faced = long ? all.filter(b => b.runs === 4 || b.runs === 6 || b.is_wicket) : all, cols = 6, cw = 128, ch = 104, gx = 16, rows = Math.ceil(faced.length / cols);
+    const sc = Math.min(1, 720 / (rows * (ch + gx))), x0 = W / 2 - (cols * (cw + gx) - gx) * sc / 2, y0 = 880 - rows * (ch + gx) * sc / 2;
+    txt(long ? "EVERY BOUNDARY" : "EVERY BALL FACED", W / 2, y0 - 34, 40, DIM, HEAD);
+    faced.forEach((b, j) => { const s0 = KN_INTRO + j / faced.length * k.scoring.length * per, p = back(seg(lt, s0, s0 + 260)); if (p <= 0) return;
+      const [lab, c0] = chip(b), c = b.runs === 6 ? PUR : b.runs === 4 ? GRN : c0;
+      g.save(); g.translate(x0 + ((j % cols) * (cw + gx) + cw / 2) * sc, y0 + (Math.floor(j / cols) * (ch + gx) + ch / 2) * sc); g.scale(p * sc, p * sc);
+      rr(-cw / 2, -ch / 2, cw, ch, 16, c, "rgba(255,255,255,.25)", 2); txt(lab, 0, lab.length > 2 ? 16 : 22, lab.length > 2 ? 40 : 58, "#fff"); g.restore(); });
+  }
+  if (lt < sEnd) { txt(String(lt < KN_INTRO ? 0 : runs), W / 2 - 20, 1520, 200, HI, HEAD, "right"); txt(`(${lt < KN_INTRO ? 0 : bf})`, W / 2 + 10, 1520, 90, DIM, HEAD, "left"); }
+  else { const p = back(seg(lt, sEnd, sEnd + 450)); g.save(); g.translate(W / 2, 1500); g.scale(p, p);
+    rr(-470, -180, 940, 340, 28, TH.card, YEL, 4); txt(`${k.runs} (${k.faced})`, 0, -70, 120, HI);
+    txt(`${plural(k.f4, "four")} · ${k.s6} six${k.s6 === 1 ? "" : "es"} · SR ${Math.round(k.runs / Math.max(1, k.faced) * 100)}`, 0, 5, 42, INK, BODY);
+    txt(k.out ? `Out: ${how(k.out)}` : "Not out", 0, 70, 38, DIM, BODY);
+    txt(`Innings ${ORDER.indexOf(k.inn) + 1} · ${T[k.team].short} ${k.all[k.all.length - 1].after[0]}`, 0, 125, 34, YEL, BODY); g.restore(); }
+  chrome("TOP KNOCKS", t, knocks.dur);
+}
+knocks.dur = 1500 + KNOCKS.reduce((a, k) => a + knDur(k), 0) + 3600;
+
+// ---------- 6. TOP SPELLS: the best 2-3 bowling spells, over by over
+const SP_ROW = 650, SP_INTRO = 1200, SP_SUM = 2600, SP_MAX = 6;
+const spRows = s => { const all = Object.entries(s.overs).sort((a, b) => +a[0] - +b[0]);
+  if (all.length <= SP_MAX) return all; const key = all.filter(([, bs]) => bs.some(b => b.is_wicket || b.runs >= 4)); return (key.length ? key : all).slice(0, SP_MAX); };
+const spDur = s => SP_INTRO + spRows(s).length * SP_ROW + 600 + SP_SUM;
+function spells(t) {
+  let t0 = 1500, i = 0; for (; i < SPELLS.length && t >= t0 + spDur(SPELLS[i]); i++) t0 += spDur(SPELLS[i]);
+  if (t < 1500) { bg(SPELLS[0]?.team); const p = back(seg(t, 0, 500));
+    txt("TOP", W / 2, 820, 170 * p, HI); txt("SPELLS", W / 2, 990, 190 * p, YEL);
+    txt(`${D.teams[Object.keys(T)[0]].short} vs ${D.teams[Object.keys(T)[1]].short} · ${D.desc}`, W / 2, 1090, 44, INK, BODY, "center", seg(t, 300, 700));
+    chrome("TOP SPELLS", t, spells.dur); return; }
+  if (i >= SPELLS.length) { bg(SPELLS[0]?.team); const lt = t - t0, p = back(seg(lt, 0, 500));
+    txt("WHO BOWLED", W / 2, 640, 120 * p, HI); txt("THE BEST SPELL?", W / 2, 770, 110 * p, YEL);
+    SPELLS.forEach((s, j) => { const a = seg(lt, 300 + j * 200, 600 + j * 200); rr(110, 860 + j * 160, W - 220, 130, 22, TH.card, TH.line);
+      fitTxt(`${j + 1}. ${s.who.toUpperCase()}`, 150, 940 + j * 160, 56, 560, HI, HEAD, "left", a); txt(`${s.wk}/${s.runs}`, W - 150, 945 + j * 160, 64, YEL, HEAD, "right", a); });
+    txt("Comment 1, 2 or 3 👇", W / 2, 1420, 50, HI, BODY, "center", seg(lt, 900, 1300)); chrome("TOP SPELLS", t, spells.dur); return; }
+  const s = SPELLS[i], lt = t - t0, rows = spRows(s), rEnd = SP_INTRO + rows.length * SP_ROW;
+  bg(s.team);
+  const intro = out(seg(lt, 0, 500));
+  txt(`#${i + 1} SPELL`, 70, 210, 70, YEL, HEAD, "left", intro);
+  fitTxt(s.who.toUpperCase(), 70, 320, 110, W - 140, HI, HEAD, "left", intro);
+  teamChip(s.team, W - 70, 215, .75, "right");
+  // figures, counting up as the overs appear
+  let shown = rows.filter((r, j) => lt >= SP_INTRO + j * SP_ROW).flatMap(([, bs]) => bs);
+  const wk = shown.filter(b => b.is_wicket && !/run out/i.test(b.details || "")).length;
+  const rc = shown.reduce((a, b) => a + (b.runs || 0) + ((b.extras || {}).wide || 0) + ((b.extras || {}).noball || 0), 0);
+  const done = lt > rEnd;
+  if (lt >= SP_INTRO) txt(done ? `${s.wk}/${s.runs}` : `${wk}/${rc}`, W / 2, 560, 190, HI, HEAD, "center", seg(lt, SP_INTRO, SP_INTRO + 300));
+  txt(done ? `${ovs(s.legal)} overs · economy ${(s.runs / s.legal * 6).toFixed(1)}` : " ", W / 2, 640, 44, INK, BODY);
+  const cs = 104, gap = 12;
+  rows.forEach(([o, bs], j) => { const s0 = SP_INTRO + j * SP_ROW; if (lt < s0) return; const y = 740 + j * (cs + 26);
+    txt(`OV ${+o + 1}`, 70, y + cs / 2 + 14, 40, DIM, HEAD, "left", seg(lt, s0, s0 + 200));
+    const w = Math.min(cs, (W - 260) / bs.length - gap);
+    bs.forEach((b, k) => { const p = back(seg(lt, s0 + k * 60, s0 + k * 60 + 260)); if (p <= 0) return; const [lab, c] = chip(b);
+      g.save(); g.translate(210 + k * (w + gap) + w / 2, y + cs / 2); g.scale(p, p); rr(-w / 2, -cs / 2, w, cs, 16, c, "rgba(255,255,255,.25)", 2);
+      txt(lab, 0, 22, w > 80 ? 60 : 44, "#fff"); g.restore(); }); });
+  const skipped = Object.keys(s.overs).length - rows.length;
+  if (skipped > 0 && lt > rEnd - 200) txt(`+ ${plural(skipped, "quieter over")}`, W / 2, 740 + rows.length * (cs + 26) + 30, 34, DIM, BODY);
+  if (done) { const list = s.wkts.slice(0, 5), y0 = 1430;
+    list.forEach((b, j) => { const a = seg(lt, rEnd + 100 + j * 180, rEnd + 400 + j * 180);
+      rr(70, y0 + j * 74 - 50, W - 140, 64, 14, TH.card, null); txt("W", 110, y0 + j * 74, 40, RED, HEAD, "center", a);
+      fitTxt(`${b.batsman} ${b.bat_score[0]}(${b.bat_score[1]}) · ${how(b)}`, 150, y0 + j * 74, 36, W - 260, HI, BODY, "left", a); }); }
+  chrome("TOP SPELLS", t, spells.dur);
+}
+spells.dur = 1500 + SPELLS.reduce((a, s) => a + spDur(s), 0) + 3600;
+
+// ---------- 7. TOP MOMENTS: #5 -> #1
+const MOMENTS = (() => {
+  const last = balls[balls.length - 1], won = /won/i.test(D.status || "");
+  const sc = b => { let v = 0, why = "";
+    const late = MAXB && legal(b.after[1]) > MAXB * .8, chasing = CHASE && b.inn === ORDER[1];
+    const chaseWon = won && T[b.bat] && (D.status || "").toLowerCase().startsWith(T[b.bat].name.toLowerCase());
+    if (b === last && chasing && chaseWon) { v = 100; why = "THE WINNING RUNS"; }
+    else if (b === last && chasing && won && b.is_wicket) { v = 95; why = "THE LAST WICKET"; }
+    else if (b.is_wicket) { const r = b.bat_score[0]; v = 20 + Math.min(r, 50) + (late ? 10 : 0) + (chasing ? 10 : 0); why = r >= 30 ? "BIG WICKET" : "WICKET"; }
+    else if (b.runs === 6) { v = 12 + (late ? 12 : 0) + (chasing && target - score(b.before[0]) <= 30 ? 15 : 0); why = "SIX"; }
+    const r = b.bat_score[0], pr = r - (b.runs || 0);
+    for (const m of [100, 50]) if (pr < m && m <= r) { const mv = m === 100 ? 45 : 22; if (mv > v) { v = mv; why = m === 100 ? "HUNDRED" : "FIFTY"; } }
+    return [v, why]; };
+  return balls.map(b => { const [v, why] = sc(b); return { b, v, why }; }).filter(x => x.v > 0)
+    .sort((a, b) => b.v - a.v).slice(0, 5).reverse(); })();
+const MO = 5600;
+function moments(t) {
+  if (t < 1600) { bg(bat2); const p = back(seg(t, 0, 500));
+    txt("TOP", W / 2, 780, 170 * p, HI); txt(`${MOMENTS.length} MOMENTS`, W / 2, 950, 160 * p, YEL);
+    txt(`${T[Object.keys(T)[0]].short} vs ${T[Object.keys(T)[1]].short} · ${D.desc}`, W / 2, 1050, 44, INK, BODY, "center", seg(t, 300, 700));
+    chrome("TOP MOMENTS", t, moments.dur); return; }
+  const i = Math.floor((t - 1600) / MO), lt = t - 1600 - i * MO;
+  if (i >= MOMENTS.length) { bg(bat2); const p = back(seg(lt, 0, 500));
+    txt("WHICH ONE WAS", W / 2, 760, 110 * p, HI); txt("THE BIGGEST?", W / 2, 890, 130 * p, YEL);
+    txt(shortWin || D.status, W / 2, 1010, 46, INK, BODY, "center", seg(lt, 300, 700));
+    txt("Comment your pick 👇", W / 2, 1110, 50, HI, BODY, "center", seg(lt, 600, 1000)); chrome("TOP MOMENTS", t, moments.dur); return; }
+  const { b, why } = MOMENTS[i], rank = MOMENTS.length - i;
+  bg(b.bat);
+  // rank slam
+  const rs = back(seg(lt, 0, 450)), rf = 1 - seg(lt, 700, 1000) * .55;
+  g.save(); g.globalAlpha = rf; txt(`#${rank}`, W / 2, lt < 1000 ? 1050 : 300, lt < 1000 ? 420 * rs : 150, YEL); g.restore();
+  if (lt < 900) { chrome("TOP MOMENTS", t, moments.dur); return; }
+  const a = out(seg(lt, 900, 1300));
+  txt(why, W / 2, 420, 64, HI, HEAD, "center", a);
+  rr(70, 460, W - 140, 150, 22, TH.card, TH.line);
+  txt(`OVER ${b.ball_number.toFixed(1)}  ·  ${T[b.bat].short} ${b.before[0]} → ${b.after[0]}`, W / 2, 515, 38, DIM, BODY, "center", a);
+  fitTxt(`${lastU(b.bowler)} TO ${lastU(b.batsman)}`, W / 2, 585, 64, W - 200, HI, HEAD, "center", a);
+  const F = field(W / 2, 1060, 360), p = seg(lt, 1500, 2700);
+  g.fillStyle = T[b.bat].c2; g.beginPath(); g.arc(F.bx - 4, F.by - 6, 18, 0, 7); g.fill();
+  if (b.is_wicket) { const k = back(seg(lt, 1500, 1950)); g.save(); g.translate(F.bx, F.by); g.scale(k, k); g.strokeStyle = RED; g.lineWidth = 16; g.lineCap = "round";
+    g.beginPath(); g.moveTo(-40, -40); g.lineTo(40, 40); g.moveTo(40, -40); g.lineTo(-40, 40); g.stroke(); g.restore(); if (b.dir) shotLine(F, b, p, RED, 6); }
+  else if (b.dir) shotLine(F, b, p, b.runs === 6 ? PUR : b.runs === 4 ? GRN : "#fff", 9);
+  const w = b.is_wicket ? ["OUT!", RED] : b.runs === 6 ? ["SIX!", PUR] : b.runs === 4 ? ["FOUR!", GRN] : [`${b.runs || 0} RUN${b.runs === 1 ? "" : "S"}`, YEL];
+  const k2 = back(seg(lt, 2700, 3100));
+  g.save(); g.translate(W / 2, 1560); g.scale(k2, k2); txt(w[0], 0, 0, 130, w[1]); g.restore();
+  const line = b.is_wicket ? `${b.batsman} ${b.bat_score[0]}(${b.bat_score[1]}) · ${how(b)}` : why === "HUNDRED" || why === "FIFTY" ? `${b.batsman} reaches ${b.bat_score[0]} off ${b.bat_score[1]}` : `${b.batsman} · now ${b.bat_score[0]}(${b.bat_score[1]})`;
+  fitTxt(line, W / 2, 1660, 42, W - 160, HI, BODY, "center", seg(lt, 3000, 3400));
+  if (CHASE && b.inn === ORDER[1] && target - score(b.after[0]) > 0) txt(need({ ...b, before: b.after }), W / 2, 1730, 40, YEL, BODY, "center", seg(lt, 3200, 3600));
+  chrome("TOP MOMENTS", t, moments.dur);
+}
+moments.dur = 1600 + MOMENTS.length * MO + 3800;
+
+const MODES = { wagon, quiz, worm, over, knocks, spells, moments };
+let MODE = "wagon";
+window.setTheme = k => { TH = THEMES[k]; YEL = TH.acc; INK = TH.ink; DIM = TH.dim; HI = TH.hi; return k; };
+window.setMode = m => { MODE = m; return MODES[m].dur; };
+window.drawAt = ms => { g.clearRect(0, 0, W, H); MODES[MODE](ms); return 1; };
+window.info = () => ({ knock: [knock.who, knock.runs, knock.faced, knock.scoring.length], quiz: quizBalls.map(b => [b.ball_number, b.batsman, b.runs, b.is_wicket]),
+  big: [big.n, big.runs, big.bowler], target, win: shortWin,
+  knocks: KNOCKS.map(k => [k.who, k.runs, k.faced]), spells: SPELLS.map(s => [s.who, s.wk, s.runs, ovs(s.legal)]),
+  moments: MOMENTS.map(m => [m.why, m.b.ball_number, m.b.batsman, m.b.bowler]) });
+</script></body></html>

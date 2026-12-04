@@ -1,0 +1,63 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="base.css"><style>
+header { height:60px; display:flex; align-items:center; gap:18px; padding:0 32px; border-bottom:1px solid var(--line); background:#121714ee; }
+.brand { display:flex; align-items:center; gap:10px; } .brand b { font-size:12px; letter-spacing:.04em; }
+.chans { display:flex; gap:4px; margin-left:16px; }
+.chans span { display:flex; align-items:center; gap:8px; height:34px; padding:0 12px 0 5px; border-radius:6px; color:var(--muted); font:600 13px var(--sans); border:1px solid transparent; }
+.chans span i { width:24px; height:24px; border-radius:4px; background:var(--track) center/cover; display:block; }
+.chans span.on { background:var(--surface); border-color:var(--line); color:var(--ink); }
+.hr { margin-left:auto; display:flex; gap:8px; align-items:center; }
+.wrap { max-width:1240px; margin:0 auto; padding:26px 32px; }
+.hero { display:flex; align-items:center; gap:18px; }
+.hero .av { width:64px; height:64px; border-radius:8px; background:url(img/t2.jpg) center/cover; border:1px solid var(--line); }
+.hero h1 { margin:2px 0 0; font-size:24px; font-weight:600; letter-spacing:-.3px; }
+.hero .acts { margin-left:auto; display:flex; gap:8px; }
+.tabs { display:flex; gap:26px; margin:22px 0 22px; border-bottom:1px solid var(--line); }
+.tabs span { padding:0 0 12px; color:var(--muted); font-weight:600; font-size:13.5px; border-bottom:2px solid transparent; }
+.tabs span.on { color:var(--ink); border-color:var(--green); }
+.cols { display:grid; grid-template-columns:1fr 340px; gap:20px; }
+.ph { padding:14px 16px; border-bottom:1px solid var(--line); display:flex; align-items:center; justify-content:space-between; }
+.ph h4 { margin:2px 0 0; font-size:15px; font-weight:600; }
+.job { display:grid; grid-template-columns:200px 1fr; gap:16px; padding:16px; }
+.job b { font-size:15px; } .job small { color:var(--muted); font:10.5px var(--mono); letter-spacing:.04em; }
+.st { display:flex; gap:6px; margin:14px 0 10px; } .st span { flex:1; font:9.5px var(--mono); letter-spacing:.05em; text-transform:uppercase; color:var(--faint); }
+.st span::before { content:""; display:block; height:3px; border-radius:2px; background:var(--track); margin-bottom:6px; }
+.st span.d { color:var(--green); } .st span.d::before { background:var(--green); } .st span.r { color:var(--orange); } .st span.r::before { background:var(--orange); }
+.recent { display:grid; grid-template-columns:repeat(3, 1fr); gap:16px; padding:16px; }
+.recent b { display:block; margin-top:9px; font-size:13px; line-height:1.35; } .recent small { color:var(--muted); font:10px var(--mono); }
+.stat { padding:14px 16px; border-bottom:1px solid var(--line-soft); display:flex; justify-content:space-between; align-items:baseline; }
+.stat:last-child { border:0; } .stat b { font:500 20px var(--mono); }
+.media { display:grid; grid-template-columns:repeat(4, 1fr); gap:6px; padding:12px 16px 16px; }
+.media div { aspect-ratio:1; border-radius:4px; background:var(--track) center/cover; }
+.src { display:flex; gap:6px; padding:12px 16px 0; }
+</style></head><body>
+<header><div class="brand"><div class="mark">VL</div><b>VIDEOLAB</b></div>
+  <div class="chans"><span class="on"><i style="background-image:url(img/t2.jpg)"></i>GTA 6</span><span><i style="background-image:url(img/p4.jpg)"></i>Moto</span><span><i style="background-image:url(img/p6.jpg)"></i>Stories</span><span><i style="background-image:url(img/p2.jpg)"></i>Tech</span><span style="padding:0 10px;color:var(--faint)"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span></div>
+  <div class="hr"><span class="btn2 ico"><i data-i="search"></i></span><span class="pill run"><span class="dot"></span>Rendering · 1</span><span class="btn2 ico"><i data-i="moon"></i></span></div></header>
+<div class="wrap">
+  <div class="hero"><div class="av"></div><div><p class="eyebrow">Channel · RzooGaming · @playingfine</p><h1>GTA 6</h1></div>
+    <div class="acts"><span class="btn2"><i data-i="image"></i>Make thumbnails</span><span class="btn"><i data-i="plus"></i>New video</span></div></div>
+  <div class="tabs"><span class="on">Overview</span><span>Videos · 12</span><span>Shorts · 41</span><span>Thumbnails</span><span>Media</span><span>Studio</span></div>
+  <div class="cols">
+    <div style="display:flex;flex-direction:column;gap:20px">
+      <div class="card"><div class="ph"><div><p class="eyebrow">In progress</p><h4>Now rendering</h4></div><span class="btn2">Open log</span></div>
+        <div class="job"><div class="thumb" style="background-image:url(img/t2.jpg)"></div><div><b>Losing The Cops | Bike Chase GTA 6 #GTA6</b><br><small>STARTED 10:41 · 4K HEVC · 5 SHORTS</small>
+          <div class="st"><span class="d">Analyse</span><span class="d">Plan</span><span class="d">Render</span><span class="r">Shorts 3/5</span><span>Done</span></div>
+          <div class="bar"><i style="width:72%"></i></div></div></div></div>
+      <div class="card"><div class="ph"><div><p class="eyebrow">Library</p><h4>Recent videos</h4></div><span class="btn2">All videos<i data-i="right"></i></span></div>
+        <div class="recent">
+          <div><div class="thumb" style="background-image:url(img/t1.jpg)"><span class="dur">12:31</span></div><b>Stealing My Car Back From The Police Impound</b><small>28 NOV · 5 SHORTS · 2 NOTES</small></div>
+          <div><div class="thumb" style="background-image:url(img/t3.jpg)"><span class="dur">08:04</span></div><b>Where To Find The Impound Lot | Guide</b><small>27 NOV · 3 SHORTS</small></div>
+          <div><div class="thumb" style="background-image:url(img/p3.jpg)"><span class="dur">15:47</span></div><b>Treasure Hunt Under The Bridge</b><small>25 NOV · 5 SHORTS</small></div>
+        </div></div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:20px">
+      <div class="card"><div class="ph"><div><p class="eyebrow">Media</p><h4>Ready to use</h4></div><span class="btn2 ico"><i data-i="upload"></i></span></div>
+        <div class="src"><div class="seg"><span class="on">Project</span><span>Global</span><span>Photos</span></div></div>
+        <div class="media"><div style="background-image:url(img/p1.jpg)"></div><div style="background-image:url(img/p2.jpg)"></div><div style="background-image:url(img/p5.jpg)"></div><div style="background-image:url(img/p7.jpg)"></div><div style="background-image:url(img/p8.jpg)"></div><div style="background-image:url(img/t3.jpg)"></div><div style="background-image:url(img/p6.jpg)"></div><div style="background-image:url(img/p4.jpg)"></div></div></div>
+      <div class="card"><div class="ph"><div><p class="eyebrow">Storage</p><h4>14.2 GB</h4></div><span class="btn2"><i data-i="wand"></i>Free up 6.1 GB</span></div>
+        <div class="stat"><span class="eyebrow">Finished videos</span><b>5.3 GB</b></div>
+        <div class="stat"><span class="eyebrow">Original recordings</span><b>2.8 GB</b></div>
+        <div class="stat"><span class="eyebrow">Work files</span><b>6.1 GB</b></div></div>
+    </div>
+  </div>
+</div><script src="icons.js"></script></body></html>

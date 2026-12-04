@@ -1,0 +1,29 @@
+<!doctype html><meta charset="utf-8"><link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@700;800;900&family=Bebas+Neue&display=block" rel="stylesheet"><style>*{margin:0;box-sizing:border-box}body{width:1080px;height:1920px;overflow:hidden;position:relative;font-family:Montserrat;font-weight:900}.ab{position:absolute}.m{overflow:hidden}.m>span{display:block;white-space:nowrap}</style>
+<script>const cl=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),eo=x=>1-Math.pow(1-cl(x),4),ei=x=>Math.pow(cl(x),3),io=x=>{x=cl(x);return x<.5?8*x**4:1-Math.pow(-2*x+2,4)/2},sp=x=>x<=0?0:1-Math.exp(-8.5*x)*(Math.cos(10*x)+.6*Math.sin(10*x)),$=x=>document.getElementById(x),K=s=>[...document.querySelectorAll(s)];</script><style>body{color:#14110a}#bg,#sw{left:0;top:0;width:1080px;height:1920px}
+#k{left:70px;top:180px;font-size:52px;font-weight:800}.n{left:60px;top:250px;font-size:430px;line-height:.95;letter-spacing:-26px}#l{left:70px;top:670px;font-size:92px;letter-spacing:-3px}
+.c{left:70px;height:150px;line-height:150px;padding:0 44px;background:#14110a;color:#fff;font-size:68px;letter-spacing:-2px;white-space:nowrap}
+#cd{left:375px;top:1215px;width:290px;height:290px;border-radius:50%;background:#14110a;text-align:center;font-size:190px;line-height:284px}
+#qm{right:-60px;top:560px;font-size:1500px;line-height:1300px;opacity:.1}.rw{left:0;white-space:nowrap;font-size:300px;line-height:280px;letter-spacing:-14px;opacity:.13}
+#w{left:70px;top:500px;font-size:196px;line-height:.98;letter-spacing:-10px}#w .m{padding:0 10px 30px 0;margin-bottom:-22px}#h{left:70px;top:230px;font-size:230px;line-height:.94;letter-spacing:-13px}#h .m{padding:0 16px 34px 0;margin-bottom:-26px}</style>
+<div id="bg" class="ab"></div><div id="sw" class="ab"></div><div id="qm" class="ab">?</div><div id="mq"></div><div id="k" class="ab"></div><div id="n" class="ab n"></div><div id="l" class="ab"></div><div class="ab c" style="top:840px"></div><div class="ab c" style="top:1015px"></div><div id="cd" class="ab"></div><div id="w" class="ab"></div><div id="h" class="ab"></div><script>
+const B=60/132,G=[["Easy",122,"Test matches",["From England","Left-handed all-rounder"],["Ben","Stokes"],"#ffd21f","#ff6b4a"],["Medium",94,"IPL matches",["From West Indies","Played for RR in 2026"],["Shimron","Hetmyer"],"#3fd0c9","#b592ff"],["Hard",116,"IPL matches",["Left-arm fast bowler","Played for SRH in 2026"],["Jaydev","Unadkat"],"#ff8a5c","#5cc8ff"]];
+const H0=6*B,PB=17*B,s0=i=>H0+i*PB,CD=s=>s+8*B,RV=s=>s+12*B,E=s0(3),TOT=E+7*B;window.MU=["Hidden_Agenda.mp3",132];
+$("mq").innerHTML=[0,1,2,3,4,5,6].map(n=>`<div class="ab rw" style="top:${n*280-20}px"></div>`).join("");
+const L=a=>a.map(x=>`<div class="m"><span>${x}</span></div>`).join(""),HT=["Guess","the 3","players"],ET=["How","many","did you","get?"];let last="";
+function put(id,a){const k=id+a.join();if($(id).dataset.k!==k){$(id).dataset.k=k;$(id).innerHTML=L(a)}}
+function drawAt(t){const i=t<H0?-1:t>=E?3:Math.floor((t-H0)/PB),g=G[cl(i,0,2)],u=t-(i<0?0:i>2?E:s0(i)),q=i>=0&&i<3,cd=u-8*B,rv=u-12*B;
+ const col=i<0?G[0][5]:i>2?"#ffd21f":g[5];$("bg").style.background=col;
+ // the clock: the next colour sweeps round the whole screen in three beats, then fills it
+ const a=q&&cd>0?cl(cd/(4*B)):0;$("sw").style.display=q&&cd>0||(i>0&&u<.3)?"":"none";
+ if(q&&cd>0)$("sw").style.cssText+=`;clip-path:none;background:conic-gradient(from 0deg at 50% 50%,${g[6]} ${a*360}deg,transparent ${a*360+.05}deg)`;
+ else if(i>0){const p=G[i-1][6];$("sw").style.cssText+=`;background:${p};clip-path:inset(0 0 ${eo(u/.3)*100}% 0)`}
+ const hide=rv>0;$("qm").style.display=q&&hide?"none":"";$("qm").style.transform=`rotate(${10+5*Math.sin(t*1.3)}deg) scale(${1+.03*Math.exp(-(t/B%1)*5)})`;
+ K(".rw").forEach((e,n)=>{e.style.display=q&&hide&&(n<1||n>3)?"":"none";if(q&&hide){e.textContent=(g[4][1]+" ").repeat(8);e.style.transform=`translateX(${n%2?-1400+rv*420:-200-rv*420}px)`}});for(const id of["k","n","l","cd"])$(id).style.display=q&&!hide?"":"none";
+ if(q&&!hide){$("k").textContent=`${i+1} of 3  ·  ${g[0]}`;$("n").textContent=Math.round(g[1]*eo((u-.05)/.9));$("n").style.transform=`scale(${sp(u/1.1)})`;$("n").style.transformOrigin="0 60%";$("l").textContent=g[2];$("l").style.transform=`translateX(${(1-eo((u-.25)/.4))*-1100}px)`}
+ K(".c").forEach((e,n)=>{const p=eo((u-(3+n*2)*B)/.35);e.style.display=q&&!hide&&p>0?"":"none";e.textContent=g[3][n];e.style.clipPath=`inset(0 ${(1-p)*100}% 0 0)`;e.style.transform=`translateX(${(1-p)*-60}px)`});
+ if(q&&cd>0&&!hide){const b=cd/(4/3*B),f=b%1;$("cd").textContent=3-Math.min(2,Math.floor(b));$("cd").style.transform=`scale(${1.55-.55*eo(f*2.4)})`;$("cd").style.color="#fff"}else $("cd").style.display="none";
+ $("w").style.display=q&&hide?"":"none";if(q&&hide){put("w",g[4]);K("#w span").forEach((e,n)=>{e.style.transform=`translateY(${(1-eo((rv-n*.08)/.35))*125}%)`});$("w").style.transform=`scale(${1+.04*rv/(5*B)})`;$("w").style.transformOrigin="0 50%"}
+ $("h").style.display=q?"none":"";if(!q){put("h",i<0?HT:ET);const sc=i<0?1:.82;$("h").style.transform=`scale(${sc})`;$("h").style.transformOrigin="0 0";K("#h span").forEach((e,n,A)=>{const inn=i<0?1:eo((u-.1-n*.09)/.4),o=i<0?ei((t-H0+.25-n*.04)/.2):0;e.style.transform=`translateY(${(1-inn)*125-o*125}%) translateX(${Math.floor(t/B)%A.length===n&&i<0?18*Math.exp(-(t/B%1)*5):0}px)`})}}
+window.VO=[[.1,"Guess three players from the auction."],[s0(0)+.1,"England all rounder. One hundred and twenty two Tests."],[RV(s0(0))+.05,"Ben Stokes!"],[s0(1)+.1,"West Indies batter. Ninety four I P L matches."],[RV(s0(1))+.05,"Shimron Hetmyer!"],[s0(2)+.1,"Left arm fast bowler. One hundred and sixteen I P L matches."],[RV(s0(2))+.05,"Jaydev Unadkat!"],[E+.2,"How many did you get?"]];
+window.FX=[0,1,2].flatMap(i=>{const s=s0(i);return[[s-.1,"whoosh",.4],[s+3*B,"pop",.5],[s+5*B,"pop",.5],...[0,1,2].map(n=>[CD(s)+n*4/3*B,"tick",.9]),[RV(s),"stamp",.9],[RV(s)+.05,"ding",.5]]});
+</script>

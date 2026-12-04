@@ -1,0 +1,5 @@
+Crowd sounds (all CC0 / public domain, from freesound.org, no attribution required):
+crowd.mp3        "Cricket Ground Ambience" by rupertcole   https://freesound.org/people/rupertcole/sounds/575763/  (looped)
+cheer_big.mp3, cheer_small.mp3  from media/vishiv-crowd-cheering-in-stadium-435357.mp3 (added by you; Pixabay-style file)
+bat_hit.mp3      from media/u_2gr5jjyhmh-cricket-ball-hitting-bet-and-crowd-people-199962.mp3 (added by you)
+Replace any of them with your own file of the same name in projects/cricket/ to override (crowd.mp3 is checked there first).

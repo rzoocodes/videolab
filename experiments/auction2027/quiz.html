@@ -1,0 +1,30 @@
+<!doctype html><meta charset="utf-8"><link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@700;800;900&family=Bebas+Neue&family=Cutive+Mono&display=block" rel="stylesheet"><style>*{box-sizing:border-box;margin:0}body{width:1080px;height:1920px;overflow:hidden;position:relative}div{position:relative}</style>
+<style>
+body{background:#3b2a1e;font-family:"Cutive Mono";color:#1d1a16}
+#f{position:absolute;left:40px;top:210px;width:940px;height:1290px;background:#d9b777;border-radius:10px 40px 14px 14px;box-shadow:0 30px 60px #0008}
+#tab{position:absolute;left:40px;top:150px;width:460px;height:90px;background:#d9b777;border-radius:20px 20px 0 0;font:900 38px/76px Montserrat;padding-left:36px}
+#pg{position:absolute;left:36px;top:44px;width:868px;height:1200px;background:#fbf7ec;padding:60px 54px;transform-origin:0 100%}
+#no{font:900 74px/1.05 Montserrat;letter-spacing:-2px}
+.cl{font-size:64px;line-height:1.12;margin-top:50px;font-weight:700;min-height:72px;-webkit-text-stroke:1.5px}
+#cd{position:absolute;left:0;right:0;top:850px;text-align:center;font:900 250px/1 Montserrat;color:#1d1a16}
+#st{position:absolute;left:44px;width:780px;top:850px;text-align:center;border:12px solid #c0202a;color:#c0202a;border-radius:18px;font:900 96px/1.02 Montserrat;padding:26px 10px;text-transform:uppercase;letter-spacing:-2px}
+</style><div id="tab">IPL 2027 AUCTION</div><div id="f"><div id="pg"><div id="no"></div><div class="cl"></div><div class="cl"></div><div class="cl"></div><div id="cd"></div><div id="st"></div></div></div><script src="common.js"></script><script>
+const G=[["Easy",["Left-handed all-rounder","122 Test matches","From England"],"Ben Stokes"],["Medium",["Left-handed batter","94 IPL matches","With RR in 2026"],"Shimron Hetmyer"],["Hard",["Left-arm fast bowler","116 IPL matches","With SRH in 2026"],"Jaydev Unadkat"]];
+SCN=[["Three players from the auction list. Can you guess them all?",0],
+ ["Left handed all rounder. One hundred and twenty two Tests. From England.",0],["",2.1],["Ben Stokes!",.5],
+ ["Left handed batter. Ninety four I P L matches. With Rajasthan last season.",0],["",2.1],["Shimron Hetmyer!",.5],
+ ["Now the hard one. Left arm fast bowler. One hundred and sixteen I P L matches.",0],["",2.4],["Jaydev Unadkat!",.5],
+ ["How many did you get? Comment your score.",.8]];
+const C=$$(".cl");
+function drawAt(t){const[k,u]=at(t),g=k>0&&k<10?G[(k-1)/3|0]:null,ph=(k-1)%3;tab.textContent="IPL 2027 AUCTION";
+ const fresh=k===0||k===10||ph===0;pg.style.transform=fresh&&k>0?`translateX(${(1-eo(u/.35))*1000}px) rotate(${(1-eo(u/.4))*9}deg)`:"";
+ cd.textContent="";st.style.display="none";pg.style.marginLeft=0;
+ if(!g){no.style.fontSize="132px";no.innerHTML=k?"How many<br>did you<br>get?":"Guess<br>the 3<br>players";C.forEach((c,i)=>c.textContent=i?"":k?"0, 1, 2 or 3?":"All on the 2027 auction list");return}
+ no.style.fontSize="74px";no.textContent=`${((k-1)/3|0)+1} of 3: ${G.indexOf(g)===0?"easy":G.indexOf(g)===1?"medium":"hard"}`;
+ const all=g[1].join("").length,n=ph?999:(u-.3)/(TT[k].d-.7)*all;let a=0;
+ C.forEach((c,i)=>{const m=cl(Math.floor(n-a),0,g[1][i].length);c.textContent=g[1][i].slice(0,m)+(ph===0&&m>0&&m<g[1][i].length?"_":"");a+=g[1][i].length});
+ if(ph===1){const s=u/TT[k].d*3;cd.textContent=3-Math.min(2,s|0);cd.style.transform=`scale(${1.5-.5*eo((s%1)*2.5)})`}
+ if(ph===2){const p=cl(u/.16);st.style.display="block";st.textContent=g[2];st.style.transform=`rotate(-7deg) scale(${3-2*p*p})`;st.style.opacity=p;const q=u>.16?Math.exp(-(u-.16)*14)*14*Math.sin(u*90):0;pg.style.marginLeft=q+"px"}}
+function sfx(){const o=[];TT.forEach((s,k)=>{if(k===0||k===10)return;const ph=(k-1)%3;if(ph===0){o.push([s.t0,"whoosh",.5]);for(let x=.35;x<s.d-.4;x+=.11)o.push([s.t0+x,"key",.22])}
+ if(ph===1)for(let i=0;i<3;i++)o.push([s.t0+i*s.d/3,"tick",.8]);if(ph===2)o.push([s.t0+.14,"stamp",1])});return o}
+</script>
