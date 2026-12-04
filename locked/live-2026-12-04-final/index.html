@@ -439,6 +439,13 @@
   .shlooks button.on { border-color:var(--accent, #1f6b4a); box-shadow:0 0 0 2px color-mix(in srgb, var(--accent, #1f6b4a) 30%, transparent); }
   .shlooks i { width:22px; height:22px; border-radius:5px; position:relative; display:block; border:1px solid rgba(127,127,127,.35); }
   .shlooks em { position:absolute; left:4px; right:4px; bottom:4px; height:4px; border-radius:2px; }
+  /* Go live: same layout, without the empty gaps */
+  #pg-live .livegrid { gap:14px; } #pg-live .livecol { gap:14px; } #pg-live .card { padding:16px 18px; margin:0; }
+  @media (min-width:1001px) { #pg-live .livegrid { grid-template-rows:auto 1fr; } }
+  #pg-live .hint:empty { display:none; } #pg-live .livefm { gap:8px; } #pg-live .livefm p.hint, #pg-live .livefm details { margin:0; }
+  #pg-live .actions { margin-top:6px; padding-top:12px; } #pg-live .livestatus { margin-top:12px; gap:5px; } #pg-live .obsbox { margin-top:12px; padding-top:12px; }
+  #pg-live .ctlrow.lfonly.off { display:none; } #pg-live .livelog { max-height:140px; }
+  #pg-live .ytcard { gap:8px; } #pg-live #ytmain .eyebrow { margin-top:2px !important; } #pg-live .card > p.eyebrow, #pg-live .obsbox > p.eyebrow { margin-top:0; }
 </style>
 </head>
 <body>
@@ -665,7 +672,7 @@
           <p class="eyebrow" style="margin-top:10px">Broadcasts <button class="btn2" id="ytrefresh" type="button" style="margin-left:8px">Refresh</button> <a id="ytstudio" class="hint" target="_blank" rel="noopener" href="https://studio.youtube.com/" style="text-transform:none;letter-spacing:0;margin-left:6px">Open in YouTube Studio</a></p>
           <div id="ytquota" class="hint hidden" style="color:var(--warn, #e0a030)"></div>
           <div id="ytlist" class="ytlist"></div>
-          <details id="ytschedbox" open><summary class="eyebrow" style="margin-top:10px;cursor:pointer">Schedule a match <span class="hint" style="text-transform:none;letter-spacing:0">(a day ahead: title, description, tags and field-view thumbnail; at match time press Go live on it)</span></summary>
+          <details id="ytschedbox"><summary class="eyebrow" style="margin-top:10px;cursor:pointer">Schedule a match <span class="hint" style="text-transform:none;letter-spacing:0">(a day ahead: title, description, tags and field-view thumbnail; at match time press Go live on it)</span></summary>
           <form id="ytform" class="ytcard" style="margin-top:10px">
             <label class="lbl" for="ytmatch">Match</label>
             <select id="ytmatch"><option value="">Loading today's and upcoming matches…</option></select>

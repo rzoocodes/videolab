@@ -47,3 +47,9 @@ proxima-*.otf
 *.pdf
 design/mockups/img/
 .claude/
+
+# more video and audio types
+*.mkv
+*.avi
+*.flv
+*.aac
